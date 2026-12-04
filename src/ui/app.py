@@ -435,7 +435,72 @@ class MappingAppServer:
                     self._send_json({"success": True, "path": str(wb_path)})
                     return
 
+                if self.path in ("/api/test_provider", "/api/test_azure"):
+                    self._handle_test_provider(app_server.router.mode or "tiered")
+                    return
+
                 return super().do_GET()
+
+            def _handle_test_provider(self, target_prov: str):
+                target_prov = (target_prov or app_server.router.mode or "tiered").strip().lower()
+                t0 = time.time()
+                try:
+                    ans = ""
+                    prov_name = ""
+                    model_name = ""
+
+                    if target_prov == "tiered":
+                        # Test the active remote high-end provider if configured, otherwise local Ollama
+                        if app_server.router.anthropic_provider.is_configured():
+                            target_prov = "claude"
+                        elif app_server.router.azure_provider.is_configured():
+                            target_prov = "azure"
+                        elif app_server.router.gemini_provider.is_configured():
+                            target_prov = "gemini"
+                        elif app_server.router.openai_provider.is_configured():
+                            target_prov = "chatgpt"
+                        else:
+                            target_prov = "ollama"
+
+                    if target_prov == "azure":
+                        prov_name = "Azure OpenAI (Enterprise)"
+                        model_name = app_server.router.azure_provider.deployment_name
+                        ans = app_server.router.azure_provider.generate_text("Reply with 'READY - Medallion Studio Azure Connected.'")
+                    elif target_prov == "ollama":
+                        prov_name = "Ollama (Basic Tasks Engine)"
+                        model_name = app_server.router.local_provider.model_name
+                        ans = app_server.router.local_provider.generate_text("Reply with 'READY - Ollama Connected.'")
+                    elif target_prov == "gemini":
+                        prov_name = "Google Gemini"
+                        model_name = app_server.router.gemini_provider.model_name
+                        ans = app_server.router.gemini_provider.generate_text("Reply with 'READY - Gemini Connected.'")
+                    elif target_prov in ("claude", "anthropic"):
+                        prov_name = "Anthropic Claude"
+                        model_name = app_server.router.anthropic_provider.model_name
+                        ans = app_server.router.anthropic_provider.generate_text("Reply with 'READY - Claude Connected.'")
+                    elif target_prov in ("chatgpt", "openai"):
+                        prov_name = "OpenAI ChatGPT"
+                        model_name = app_server.router.openai_provider.model_name
+                        ans = app_server.router.openai_provider.generate_text("Reply with 'READY - ChatGPT Connected.'")
+                    else:
+                        raise ValueError(f"Unsupported provider: {target_prov}")
+
+                    dt = time.time() - t0
+                    self._send_json({
+                        "success": True,
+                        "provider": prov_name,
+                        "model": model_name,
+                        "latency_s": round(dt, 2),
+                        "response": ans.strip()
+                    })
+                except Exception as exc:
+                    dt = time.time() - t0
+                    self._send_json({
+                        "success": False,
+                        "provider": target_prov,
+                        "error": str(exc),
+                        "latency_s": round(dt, 2)
+                    }, 400)
 
             def do_POST(self):
                 content_length = int(self.headers.get("Content-Length", 0))
@@ -444,56 +509,9 @@ class MappingAppServer:
 
                 # Test Provider Endpoint
                 if self.path in ("/api/test_provider", "/api/test_azure"):
-                    target_prov = req.get("provider") or "azure"
-                    t0 = time.time()
-                    try:
-                        ans = ""
-                        prov_name = ""
-                        model_name = ""
-
-                        if target_prov == "azure":
-                            prov_name = "Azure OpenAI (Enterprise)"
-                            model_name = app_server.router.azure_provider.deployment_name
-                            ans = app_server.router.azure_provider.generate_text("Reply with 'READY - Medallion Studio Azure Connected.'")
-                        elif target_prov == "ollama":
-                            prov_name = "Ollama (Basic Tasks Engine)"
-                            model_name = app_server.router.local_provider.model_name
-                            ans = app_server.router.local_provider.generate_text("Reply with 'READY - Ollama Connected.'")
-                        elif target_prov == "gemini":
-                            prov_name = "Google Gemini"
-                            model_name = app_server.router.gemini_provider.model_name
-                            ans = app_server.router.gemini_provider.generate_text("Reply with 'READY - Gemini Connected.'")
-                        elif target_prov == "claude":
-                            prov_name = "Anthropic Claude"
-                            model_name = app_server.router.anthropic_provider.model_name
-                            ans = app_server.router.anthropic_provider.generate_text("Reply with 'READY - Claude Connected.'")
-                        elif target_prov == "chatgpt":
-                            prov_name = "OpenAI ChatGPT"
-                            model_name = app_server.router.openai_provider.model_name
-                            ans = app_server.router.openai_provider.generate_text("Reply with 'READY - ChatGPT Connected.'")
-                        elif target_prov == "tiered":
-                            prov_name = "Auto-Tiered Hybrid"
-                            model_name = f"Ollama ({app_server.router.local_provider.model_name}) + Azure ({app_server.router.azure_provider.deployment_name})"
-                            ans = "Ready: Ollama for basic tasks & Azure OpenAI for high-end Kimball modeling."
-
-                        dt = time.time() - t0
-                        self._send_json({
-                            "success": True,
-                            "provider": prov_name,
-                            "model": model_name,
-                            "latency_s": round(dt, 2),
-                            "response": ans.strip()
-                        })
-                        return
-                    except Exception as exc:
-                        dt = time.time() - t0
-                        self._send_json({
-                            "success": False,
-                            "provider": target_prov,
-                            "error": str(exc),
-                            "latency_s": round(dt, 2)
-                        }, 400)
-                        return
+                    target_prov = req.get("provider") or app_server.router.mode or "tiered"
+                    self._handle_test_provider(target_prov)
+                    return
 
                 # Save Settings & API Keys
                 if self.path == "/api/save_settings":
