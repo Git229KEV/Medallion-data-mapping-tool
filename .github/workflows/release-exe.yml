@@ -50,6 +50,7 @@ jobs:
         run: |
           $ctkDir = python -c "import os, customtkinter; print(os.path.dirname(customtkinter.__file__))"
           pyinstaller --noconfirm --onefile --windowed `
+            --specpath build_onefile `
             --name MedallionDataMappingTool `
             --add-data "config.yaml;." `
             --add-data "data;data" `
@@ -89,7 +90,7 @@ jobs:
         run: |
           Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
           python -m PyInstaller --noconfirm MedallionDataMappingTool.spec
-          Compress-Archive -Path "dist/MedallionDataMappingTool/*" -DestinationPath "release_assets/MedallionDataMappingTool-Windows-Portable.zip" -Force
+          python -c "import zipfile; from pathlib import Path; src = Path('dist/MedallionDataMappingTool'); zf = zipfile.ZipFile('release_assets/MedallionDataMappingTool-Windows-Portable.zip', 'w', zipfile.ZIP_DEFLATED); [zf.write(p, p.relative_to(src)) for p in src.rglob('*') if p.is_file()]; zf.close()"
 
       - name: Determine release tag
         id: meta
