@@ -60,7 +60,6 @@ class MedallionDesktopApp(ctk.CTk):
         self.is_running_pipeline: bool = False
 
         self._init_router()
-        self._load_initial_model()
         self._build_ui()
 
     def _init_router(self):

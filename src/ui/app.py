@@ -134,16 +134,13 @@ class MappingAppServer:
         self.thread: Optional[threading.Thread] = None
         self.model: Optional[CanonicalMappingModel] = None
         self.router = ProviderRouter(config_path=str(ROOT_DIR / "config.yaml"))
-        default_csv = ROOT_DIR / "data" / "sample_upload_clean.csv"
-        self.current_csv_path: str = str(default_csv)
-        self.current_filename: str = "sample_upload_clean.csv"
+        # Start completely empty — no file or model preloaded until user selects a file and runs the pipeline
+        self.current_csv_path: str = ""
+        self.current_filename: str = ""
         self.current_raw_rows: List[Dict[str, Any]] = []
-        if default_csv.exists():
-            try:
-                self.current_raw_rows = MetadataParser.read_csv(str(default_csv))
-            except Exception:
-                pass
-        self._load_initial_model()
+        self.last_classifications: Optional[Dict[str, Any]] = None
+        self.last_validation_report: Optional[Dict[str, Any]] = None
+        self.last_repair_attempts: List[Dict[str, Any]] = []
 
     def _save_uploaded_rows_to_csv(self, rows: List[Dict[str, Any]], filename: str = "uploaded_metadata.csv") -> str:
         """Persists uploaded rows to a normalized CSV file for pipeline execution."""
@@ -165,10 +162,31 @@ class MappingAppServer:
         self.current_csv_path = str(out_path)
         self.current_filename = filename or "uploaded_metadata.csv"
         self.current_raw_rows = rows
+        self._reset_pipeline_state()
         return str(out_path)
 
+    def _reset_pipeline_state(self):
+        """Clears any previously generated model/results when a new file is selected."""
+        self.model = None
+        self.last_classifications = None
+        self.last_validation_report = None
+        self.last_repair_attempts = []
+
+    def _build_file_selected_response(self, raw_rows: List[Dict[str, Any]], filename: str = "") -> Dict[str, Any]:
+        """Returns lightweight file selection metadata without executing pre-check or pipeline stages."""
+        system_name = (raw_rows[0].get("system_name") if raw_rows else "") or "CUSTOM_SOURCE"
+        distinct_tables = list(dict.fromkeys(str(r.get("table_name", "")).strip() for r in raw_rows if str(r.get("table_name", "")).strip()))
+        return {
+            "success": True,
+            "staged_only": True,
+            "filename": filename or self.current_filename,
+            "system_name": system_name,
+            "table_count": len(distinct_tables),
+            "row_count": len(raw_rows),
+        }
+
     def _build_pre_check_response(self, raw_rows: List[Dict[str, Any]], filename: str = "") -> Dict[str, Any]:
-        """Evaluates pre-check rules and heuristic classifications for uploaded rows."""
+        """Evaluates deterministic pre-check rules for uploaded rows (called when Run AI Pipeline executes)."""
         issues = check_upload_rows(raw_rows) if raw_rows else []
         blocking = [i for i in issues if i.severity == "Blocking"]
         weak = [i for i in issues if i.severity == "Weak"]
@@ -178,28 +196,6 @@ class MappingAppServer:
         system_name = (raw_rows[0].get("system_name") if raw_rows else "") or "CUSTOM_SOURCE"
         distinct_tables = list(dict.fromkeys(str(r.get("table_name", "")).strip() for r in raw_rows if str(r.get("table_name", "")).strip()))
 
-        classifications_data = None
-        if raw_rows:
-            try:
-                from src.agent.classify_agent import ClassifyAgent
-                dataset, _ = MetadataParser.parse_rows(raw_rows, enforce_pre_check=False)
-                if dataset.tables:
-                    cls_out = ClassifyAgent(router=self.router).classify_heuristic(dataset)
-                    classifications_data = cls_out.model_dump()
-            except Exception:
-                pass
-
-        # Automatically build initial Bronze/Silver/Gold canonical model & ERDs when there are no blocking errors
-        if raw_rows and len(blocking) == 0 and self.current_csv_path and Path(self.current_csv_path).exists():
-            try:
-                from src.pipeline import MappingPipeline
-                pipeline = MappingPipeline(config_path=str(ROOT_DIR / "config.yaml"))
-                needs_p = str(ROOT_DIR / "data" / "consumption_needs.csv")
-                model, _, _ = pipeline.run(self.current_csv_path, needs_p, max_repair_retries=1, heuristic_only=True)
-                self.model = model
-            except Exception:
-                pass
-
         return {
             "success": True,
             "filename": filename or self.current_filename,
@@ -207,7 +203,6 @@ class MappingAppServer:
             "table_count": len(distinct_tables),
             "rows": raw_rows,
             "issues": [i.model_dump() for i in issues],
-            "classifications": classifications_data,
             "stats": {
                 "total": len(raw_rows),
                 "clean": clean_count,
@@ -374,18 +369,33 @@ class MappingAppServer:
                     return
 
                 if self.path in ("/api/status", "/api/can_freeze"):
-                    if not app_server.model:
-                        self._send_json({"error": "No model loaded"}, 404)
-                        return
-                    can, msg, counts = app_server.model.can_freeze()
                     azure_conf = app_server.router.azure_provider.is_configured()
                     ollama_avail = app_server.router.local_provider.is_available()
+                    if not app_server.model:
+                        self._send_json({
+                            "has_model": False,
+                            "can_freeze": False,
+                            "message": "No model generated yet. Select a metadata file and click Run AI Pipeline.",
+                            "counts": {"proposed": 0, "needs_approval": 0, "approved": 0},
+                            "is_frozen": False,
+                            "version": 0,
+                            "current_filename": app_server.current_filename,
+                            "is_azure_configured": azure_conf,
+                            "is_ollama_available": ollama_avail,
+                            "routing_mode": app_server.router.mode,
+                            "active_model_override": app_server.router.active_model_override,
+                            "active_provider_summary": get_active_summary(app_server.router)
+                        })
+                        return
+                    can, msg, counts = app_server.model.can_freeze()
                     self._send_json({
+                        "has_model": True,
                         "can_freeze": can,
                         "message": msg,
                         "counts": counts,
                         "is_frozen": app_server.model.is_frozen,
                         "version": app_server.model.version,
+                        "current_filename": app_server.current_filename,
                         "is_azure_configured": azure_conf,
                         "is_ollama_available": ollama_avail,
                         "routing_mode": app_server.router.mode,
@@ -714,6 +724,7 @@ class MappingAppServer:
                                 app_server.current_csv_path = str(p)
                                 app_server.current_filename = "sample_upload_clean.csv"
                                 app_server.current_raw_rows = raw_rows
+                                app_server._reset_pipeline_state()
                         elif dataset_type == "planted":
                             p = ROOT_DIR / "data" / "sample_upload_with_errors.csv"
                             if p.exists():
@@ -721,6 +732,7 @@ class MappingAppServer:
                                 app_server.current_csv_path = str(p)
                                 app_server.current_filename = "sample_upload_with_errors.csv"
                                 app_server.current_raw_rows = raw_rows
+                                app_server._reset_pipeline_state()
                         elif dataset_type == "template":
                             p = ROOT_DIR / "data" / "metadata_template.csv"
                             if p.exists():
@@ -728,6 +740,7 @@ class MappingAppServer:
                                 app_server.current_csv_path = str(p)
                                 app_server.current_filename = "metadata_template.csv"
                                 app_server.current_raw_rows = raw_rows
+                                app_server._reset_pipeline_state()
                         elif file_base64:
                             b64_str = file_base64.split(",", 1)[1] if "," in file_base64 else file_base64
                             raw_bytes = base64.b64decode(b64_str)
@@ -749,7 +762,11 @@ class MappingAppServer:
                         else:
                             raw_rows = app_server.current_raw_rows
 
-                        resp = app_server._build_pre_check_response(raw_rows, filename=app_server.current_filename)
+                        if not raw_rows:
+                            self._send_json({"success": False, "error": "No file selected."}, 400)
+                            return
+
+                        resp = app_server._build_file_selected_response(raw_rows, filename=app_server.current_filename)
                         self._send_json(resp)
                     except Exception as exc:
                         self._send_json({"success": False, "error": f"Failed to parse file: {str(exc)}"}, 400)
@@ -787,7 +804,7 @@ class MappingAppServer:
                         raw_rows = MetadataParser.read_csv(chosen_path)
                         fname = Path(chosen_path).name
                         app_server._save_uploaded_rows_to_csv(raw_rows, fname)
-                        resp = app_server._build_pre_check_response(raw_rows, filename=fname)
+                        resp = app_server._build_file_selected_response(raw_rows, filename=fname)
                         self._send_json(resp)
                     except Exception as exc:
                         self._send_json({"success": False, "error": str(exc)}, 400)
@@ -797,11 +814,15 @@ class MappingAppServer:
                     try:
                         from src.agent.classify_agent import ClassifyAgent
                         rows_to_use = app_server.current_raw_rows
-                        if not rows_to_use and Path(app_server.current_csv_path).exists():
+                        if not rows_to_use and app_server.current_csv_path and Path(app_server.current_csv_path).exists():
                             rows_to_use = MetadataParser.read_csv(app_server.current_csv_path)
+                        if not rows_to_use:
+                            self._send_json({"success": False, "error": "Please select a metadata file and run the AI pipeline first."}, 400)
+                            return
                         dataset, _ = MetadataParser.parse_rows(rows_to_use, enforce_pre_check=False)
                         cls_out = ClassifyAgent(router=app_server.router).classify(dataset)
-                        self._send_json({"success": True, "classifications": cls_out.model_dump()})
+                        app_server.last_classifications = cls_out.model_dump()
+                        self._send_json({"success": True, "classifications": app_server.last_classifications})
                     except Exception as exc:
                         self._send_json({"success": False, "error": str(exc)}, 400)
                     return
@@ -809,11 +830,34 @@ class MappingAppServer:
                 if self.path == "/api/run_pipeline":
                     try:
                         from src.pipeline import MappingPipeline
-                        csv_p = req.get("csv") or app_server.current_csv_path or str(ROOT_DIR / "data" / "sample_upload_clean.csv")
+                        csv_p = req.get("csv") or app_server.current_csv_path
+                        if not csv_p or not Path(csv_p).exists():
+                            self._send_json({
+                                "success": False,
+                                "error": "No metadata file selected. Please choose a file first, then click Run AI Pipeline."
+                            }, 400)
+                            return
+
+                        raw_rows = app_server.current_raw_rows or MetadataParser.read_csv(csv_p)
+                        pre_check = app_server._build_pre_check_response(raw_rows, filename=app_server.current_filename)
+                        if pre_check["stats"]["blocking"] > 0:
+                            self._send_json({
+                                "success": False,
+                                "error": f"Pre-check found {pre_check['stats']['blocking']} blocking error(s). Fix them before generating the Medallion model.",
+                                "pre_check": pre_check
+                            }, 400)
+                            return
+
                         needs_p = req.get("needs") or str(ROOT_DIR / "data" / "consumption_needs.csv")
-                        pipeline = MappingPipeline()
+                        pipeline = MappingPipeline(config_path=str(ROOT_DIR / "config.yaml"))
                         model, report, attempts = pipeline.run(csv_p, needs_p)
                         app_server.model = model
+                        app_server.last_classifications = (
+                            pipeline.last_classifications.model_dump()
+                            if pipeline.last_classifications else None
+                        )
+                        app_server.last_validation_report = report.model_dump()
+                        app_server.last_repair_attempts = [a.model_dump() for a in attempts]
                         try:
                             out_p = ROOT_DIR / "data" / "generated_model.json"
                             out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -827,7 +871,11 @@ class MappingAppServer:
                             "tables": len(model.tables),
                             "rows": len(model.rows),
                             "attempts": len(attempts),
-                            "source_file": app_server.current_filename
+                            "source_file": app_server.current_filename,
+                            "pre_check": pre_check,
+                            "classifications": app_server.last_classifications,
+                            "validation": app_server.last_validation_report,
+                            "repair_attempts": app_server.last_repair_attempts
                         })
                     except Exception as exc:
                         self._send_json({"success": False, "error": str(exc)}, 400)

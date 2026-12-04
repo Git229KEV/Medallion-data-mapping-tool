@@ -117,9 +117,9 @@
         </div>
 
         <!-- D6 Freeze Status -->
-        <div id="freeze-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400 font-medium">
-          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-          <span id="freeze-badge-text">Draft (Needs Review)</span>
+        <div id="freeze-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-800/80 border border-zinc-700 text-xs text-zinc-400 font-medium">
+          <i data-lucide="file-clock" class="w-3.5 h-3.5"></i>
+          <span id="freeze-badge-text">Waiting for File</span>
         </div>
       </div>
 
@@ -325,13 +325,13 @@
                 <span class="text-xs font-medium text-zinc-300 flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Clean Columns
                 </span>
-                <span id="kpi-clean-cols" class="font-mono text-sm font-semibold text-emerald-400">21</span>
+                <span id="kpi-clean-cols" class="font-mono text-sm font-semibold text-emerald-400">0</span>
               </div>
               <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
                 <span class="text-xs font-medium text-zinc-300 flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-amber-400"></span> Weak Findings (Non-blocking)
                 </span>
-                <span id="kpi-weak-findings" class="font-mono text-sm font-semibold text-amber-400">3</span>
+                <span id="kpi-weak-findings" class="font-mono text-sm font-semibold text-amber-400">0</span>
               </div>
               <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
                 <span class="text-xs font-medium text-zinc-300 flex items-center gap-2">
@@ -353,9 +353,9 @@
         <div class="p-4 border-b border-border flex items-center justify-between bg-zinc-900/50">
           <div>
             <h3 class="text-sm font-semibold text-foreground">Parsed Source Metadata</h3>
-            <p class="text-xs text-muted-foreground">Source System: <span id="ingest-system-name" class="font-mono text-zinc-300">AS400_ERP_SALES</span></p>
+            <p class="text-xs text-muted-foreground">Source System: <span id="ingest-system-name" class="font-mono text-zinc-400">None</span></p>
           </div>
-          <span id="ingest-summary-badge" class="text-xs px-2.5 py-1 rounded-md bg-zinc-800 text-zinc-300 font-mono">3 Tables | 24 Columns</span>
+          <span id="ingest-summary-badge" class="text-xs px-2.5 py-1 rounded-md bg-zinc-800 text-zinc-300 font-mono">0 Tables | 0 Columns</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
@@ -400,27 +400,23 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
             <span class="text-xs text-muted-foreground">Detected Subject Areas</span>
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-medium">Customer (Dim)</span>
-              <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-medium">Shipping (Dim SCD2)</span>
-              <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-medium">Invoice Line (Fact)</span>
+            <div id="classify-subject-areas" class="mt-2 flex flex-wrap gap-1.5">
+              <span class="text-xs text-zinc-500">Run AI Pipeline to detect subject areas</span>
             </div>
           </div>
           <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
             <span class="text-xs text-muted-foreground">Candidate Business Keys</span>
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">bill_to_id</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">ship_to_id</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">invoice_number</span>
+            <div id="classify-business-keys" class="mt-2 flex flex-wrap gap-1.5">
+              <span class="text-xs text-zinc-500">Run AI Pipeline to detect business keys</span>
             </div>
           </div>
           <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
             <span class="text-xs text-muted-foreground">AI Confidence Average</span>
             <div class="mt-2 flex items-center gap-2">
               <div class="flex-1 bg-zinc-800 h-2 rounded-full overflow-hidden">
-                <div class="bg-emerald-500 h-full w-[94%]"></div>
+                <div id="classify-confidence-bar" class="bg-emerald-500 h-full w-0 transition-all"></div>
               </div>
-              <span class="font-mono text-xs font-semibold text-emerald-400">94.2%</span>
+              <span id="classify-confidence-value" class="font-mono text-xs font-semibold text-zinc-400">--</span>
             </div>
           </div>
         </div>
@@ -560,8 +556,8 @@
               Deterministic code validation checks followed by autonomous Azure OpenAI / Ollama repair cycles (max 3 retries per failed rule).
             </p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
-            All 15 Rules Passed (0 Violations)
+          <span id="validation-summary-badge" class="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 text-xs font-semibold">
+            Pending Pipeline Run
           </span>
         </div>
 
@@ -573,28 +569,11 @@
         <!-- Repair Trace Timeline -->
         <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
           <h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 font-mono">
-            Autonomous Repair Loop Log (Attempt 1 to Clean State)
+            Autonomous Repair Loop Log
           </h4>
-          <div class="space-y-3 text-xs">
-            <div class="flex items-start gap-3 p-2.5 rounded bg-zinc-950 border border-zinc-800/80">
-              <div class="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-[10px] font-bold">1</div>
-              <div class="flex-1">
-                <div class="flex items-center justify-between">
-                  <span class="font-semibold text-zinc-200">Validation Pass: Pre-Flight Check</span>
-                  <span class="font-mono text-[11px] text-emerald-400">PASSED</span>
-                </div>
-                <p class="text-muted-foreground text-[11px] mt-0.5">Checked 54 mapping rows, 9 tables across Bronze, Silver, Gold. Source column existence, SQL syntax, foreign keys verified.</p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3 p-2.5 rounded bg-zinc-950 border border-zinc-800/80">
-              <div class="h-5 w-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 text-[10px] font-bold">2</div>
-              <div class="flex-1">
-                <div class="flex items-center justify-between">
-                  <span class="font-semibold text-zinc-200">Autonomous Azure / Ollama Repair Dispatch</span>
-                  <span class="font-mono text-[11px] text-blue-400">RESOLVED</span>
-                </div>
-                <p class="text-muted-foreground text-[11px] mt-0.5">Point-in-time join foreign key reference and FactInvoiceLine grain statement validated successfully with Azure OpenAI / Ollama.</p>
-              </div>
+          <div id="repair-log-container" class="space-y-3 text-xs">
+            <div class="p-3 rounded bg-zinc-950 border border-zinc-800/80 text-muted-foreground text-center">
+              No validation executed yet. Select a metadata file and click <b>Run AI Pipeline</b> to run Rules V01–V15.
             </div>
           </div>
         </div>
@@ -635,7 +614,7 @@
             <span class="text-xs font-semibold text-zinc-300">Individual Column Approvals</span>
             <div class="flex items-center gap-2 text-xs">
               <span id="review-pending-count" class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-mono">0 Pending</span>
-              <span id="review-approved-count" class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono">54 Approved</span>
+              <span id="review-approved-count" class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono">0 Approved</span>
             </div>
           </div>
           <div class="overflow-x-auto max-h-[500px]">
@@ -864,6 +843,9 @@
     let currentStatus = null;
     let erdCache = null;
     let lastPreCheckData = null;
+    let selectedFileMeta = null;
+    let lastValidationReport = null;
+    let lastRepairAttempts = [];
 
     // Toast Notification
     function showToast(title, message, type = 'info') {
@@ -922,6 +904,34 @@
       }
     }
 
+    function markFileSelected(data) {
+      selectedFileMeta = data;
+      currentModel = null;
+      erdCache = null;
+      lastPreCheckData = null;
+      lastValidationReport = null;
+      lastRepairAttempts = [];
+
+      renderEmptyWorkspace(true);
+
+      const dzTitle = document.getElementById('dropzone-title');
+      const dzSub = document.getElementById('dropzone-subtitle');
+      if (dzTitle && data.filename) {
+        dzTitle.innerHTML = `<span class="text-emerald-400 font-semibold">✓ File Selected: ${data.filename}</span>`;
+      }
+      if (dzSub) {
+        dzSub.textContent = `${data.table_count || 0} Tables | ${data.row_count || 0} Columns staged — Click "Run AI Pipeline" in the top bar to process`;
+      }
+
+      const badge = document.getElementById('freeze-status-badge');
+      const badgeText = document.getElementById('freeze-badge-text');
+      if (badge && badgeText) {
+        badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs text-blue-400 font-medium';
+        badgeText.textContent = `Ready: ${data.filename}`;
+      }
+      lucide.createIcons();
+    }
+
     // Browse Local File via Backend Native OS Dialog
     async function browseLocalFile() {
       try {
@@ -933,13 +943,11 @@
         const data = await res.json();
         if (data.cancelled) return;
         if (data.success) {
-          lastPreCheckData = data;
-          renderPreCheckData(data);
-          if (data.classifications) renderClassificationData(data.classifications);
+          markFileSelected(data);
           showToast(
-            'File Uploaded & Pre-Checked',
-            `${data.filename}: ${data.stats.total} columns analyzed (${data.stats.blocking} blocking, ${data.stats.weak} weak).`,
-            data.stats.blocking > 0 ? 'error' : 'success'
+            'File Selected',
+            `${data.filename} is ready (${data.table_count} tables, ${data.row_count} columns). Click "Run AI Pipeline" to start processing.`,
+            'info'
           );
         } else {
           showToast('Upload Error', data.error || 'Failed to read selected file', 'error');
@@ -951,7 +959,7 @@
 
     // Load Pre-configured Sample CSV
     async function loadSampleCsv(type) {
-      showToast('Loading Dataset', `Processing ${type} metadata dataset...`, 'info');
+      showToast('Selecting Dataset', `Staging ${type} metadata dataset...`, 'info');
       try {
         const res = await fetch('/api/pre_check', {
           method: 'POST',
@@ -960,12 +968,10 @@
         });
         const data = await res.json();
         if (data.success) {
-          lastPreCheckData = data;
-          renderPreCheckData(data);
-          if (data.classifications) renderClassificationData(data.classifications);
-          showToast('Pre-Check Complete', `${data.stats.total} columns analyzed. ${data.stats.blocking} blocking errors, ${data.stats.weak} weak warnings.`, data.stats.blocking > 0 ? 'error' : 'success');
+          markFileSelected(data);
+          showToast('Dataset Selected', `${data.filename} staged. Click "Run AI Pipeline" to process all stages.`, 'info');
         } else {
-          showToast('Pre-Check Error', data.error || 'Failed to process dataset', 'error');
+          showToast('Selection Error', data.error || 'Failed to load dataset', 'error');
         }
       } catch (err) {
         showToast('Error', err.message, 'error');
@@ -980,7 +986,7 @@
     }
 
     function processUploadedFile(file) {
-      showToast('Uploading File', `Reading ${file.name}...`, 'info');
+      showToast('Reading File', `Staging ${file.name}...`, 'info');
       const isExcel = /\.(xlsx|xls)$/i.test(file.name);
       const reader = new FileReader();
 
@@ -997,16 +1003,14 @@
           });
           const data = await res.json();
           if (data.success) {
-            lastPreCheckData = data;
-            renderPreCheckData(data);
-            if (data.classifications) renderClassificationData(data.classifications);
+            markFileSelected(data);
             showToast(
-              'Pre-Check Complete',
-              `${file.name}: ${data.stats.total} columns analyzed (${data.stats.blocking} blocking, ${data.stats.weak} weak).`,
-              data.stats.blocking > 0 ? 'error' : 'success'
+              'File Selected',
+              `${file.name} staged (${data.table_count} tables, ${data.row_count} columns). Click "Run AI Pipeline" to process.`,
+              'info'
             );
           } else {
-            showToast('Pre-Check Error', data.error || 'Failed to parse uploaded file', 'error');
+            showToast('Upload Error', data.error || 'Failed to parse uploaded file', 'error');
           }
         } catch (err) {
           showToast('Error', err.message, 'error');
@@ -1103,8 +1107,25 @@
       if (!classifyBody) return;
       classifyBody.innerHTML = '';
 
+      const subjectAreasEl = document.getElementById('classify-subject-areas');
+      const keysEl = document.getElementById('classify-business-keys');
+      const confBar = document.getElementById('classify-confidence-bar');
+      const confVal = document.getElementById('classify-confidence-value');
+
+      const subjectBadges = [];
+      const bkList = [];
+      let confSum = 0;
+      let confCount = 0;
+
       classifications.tables.forEach(t => {
+        subjectBadges.push(`<span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-medium">${t.table_name} (${t.table_role || t.subject_area || 'Entity'})</span>`);
         (t.columns || []).forEach(c => {
+          const conf = typeof c.confidence === 'number' ? c.confidence : 0.95;
+          confSum += conf;
+          confCount += 1;
+          if (c.is_business_key_candidate && c.suggested_snake_name) {
+            bkList.push(c.suggested_snake_name);
+          }
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-zinc-900/50 transition';
           tr.innerHTML = `
@@ -1113,12 +1134,30 @@
             <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium">${c.semantic_type}</span></td>
             <td class="px-4 py-2.5">${c.is_business_key_candidate ? '<span class="text-emerald-400 font-mono text-xs">Yes (Natural)</span>' : (c.is_foreign_key_candidate ? '<span class="text-purple-400 font-mono text-xs">FK Candidate</span>' : '<span class="text-zinc-500">-</span>')}</td>
             <td class="px-4 py-2.5 font-mono text-blue-400">${c.suggested_snake_name}</td>
-            <td class="px-4 py-2.5 font-mono text-emerald-400">${(c.confidence || 0.95).toFixed(2)}</td>
+            <td class="px-4 py-2.5 font-mono text-emerald-400">${conf.toFixed(2)}</td>
             <td class="px-4 py-2.5 text-muted-foreground">${c.reasoning || ''}</td>
           `;
           classifyBody.appendChild(tr);
         });
       });
+
+      if (subjectAreasEl) {
+        subjectAreasEl.innerHTML = subjectBadges.length
+          ? subjectBadges.join('')
+          : '<span class="text-xs text-zinc-500">None detected</span>';
+      }
+      if (keysEl) {
+        const uniqueKeys = [...new Set(bkList)].slice(0, 8);
+        keysEl.innerHTML = uniqueKeys.length
+          ? uniqueKeys.map(k => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">${k}</span>`).join('')
+          : '<span class="text-xs text-zinc-500">None detected</span>';
+      }
+      if (confBar && confVal && confCount > 0) {
+        const avgPct = Math.round((confSum / confCount) * 1000) / 10;
+        confBar.style.width = `${Math.min(100, avgPct)}%`;
+        confVal.textContent = `${avgPct.toFixed(1)}%`;
+        confVal.className = 'font-mono text-xs font-semibold text-emerald-400';
+      }
       lucide.createIcons();
     }
 
@@ -1174,6 +1213,80 @@
       activeBtn.classList.add('text-primary', 'font-semibold', 'border-b-2', 'border-primary');
     }
 
+    // Render clean empty workspace state before any pipeline run
+    function renderEmptyWorkspace(keepDropzone = false) {
+      const cleanEl = document.getElementById('kpi-clean-cols');
+      const weakEl = document.getElementById('kpi-weak-findings');
+      const blockEl = document.getElementById('kpi-blocking-errors');
+      if (cleanEl) cleanEl.textContent = '0';
+      if (weakEl) weakEl.textContent = '0';
+      if (blockEl) blockEl.textContent = '0';
+
+      if (!keepDropzone) {
+        const dzTitle = document.getElementById('dropzone-title');
+        const dzSub = document.getElementById('dropzone-subtitle');
+        if (dzTitle) dzTitle.textContent = 'Click or drag & drop to upload metadata CSV / Excel';
+        if (dzSub) dzSub.textContent = 'Supports CSV (.csv, .tsv) and Excel (.xlsx) data dictionaries';
+      }
+
+      const sysEl = document.getElementById('ingest-system-name');
+      const sumBadge = document.getElementById('ingest-summary-badge');
+      if (sysEl) sysEl.textContent = selectedFileMeta ? `${selectedFileMeta.system_name || 'Staged'} (Pending Pipeline Run)` : 'None';
+      if (sumBadge) sumBadge.textContent = '0 Tables | 0 Columns';
+
+      const emptyMsg = selectedFileMeta
+        ? `File <b>${selectedFileMeta.filename}</b> selected. Click <b>Run AI Pipeline</b> to parse metadata and generate Bronze, Silver, Gold models.`
+        : 'No metadata file loaded. Select a file above and click <b>Run AI Pipeline</b> to start.';
+
+      const ingestBody = document.getElementById('ingest-table-body');
+      if (ingestBody) {
+        ingestBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-muted-foreground">${emptyMsg}</td></tr>`;
+      }
+
+      const classifyBody = document.getElementById('classify-table-body');
+      if (classifyBody) {
+        classifyBody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-muted-foreground">${emptyMsg}</td></tr>`;
+      }
+      const subjectAreasEl = document.getElementById('classify-subject-areas');
+      if (subjectAreasEl) subjectAreasEl.innerHTML = '<span class="text-xs text-zinc-500">Run AI Pipeline to detect subject areas</span>';
+      const keysEl = document.getElementById('classify-business-keys');
+      if (keysEl) keysEl.innerHTML = '<span class="text-xs text-zinc-500">Run AI Pipeline to detect business keys</span>';
+      const confBar = document.getElementById('classify-confidence-bar');
+      const confVal = document.getElementById('classify-confidence-value');
+      if (confBar) confBar.style.width = '0%';
+      if (confVal) { confVal.textContent = '--'; confVal.className = 'font-mono text-xs font-semibold text-zinc-400'; }
+
+      ['bronze-tables-container', 'silver-tables-container', 'gold-tables-container'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = `<div class="p-8 rounded-lg border border-dashed border-zinc-800 bg-zinc-950/40 text-center text-xs text-muted-foreground">${emptyMsg}</div>`;
+        }
+      });
+
+      renderRulesScorecard(null);
+
+      const repairLog = document.getElementById('repair-log-container');
+      if (repairLog) {
+        repairLog.innerHTML = `<div class="p-3 rounded bg-zinc-950 border border-zinc-800/80 text-muted-foreground text-center">${emptyMsg}</div>`;
+      }
+
+      const reviewBody = document.getElementById('review-table-body');
+      if (reviewBody) {
+        reviewBody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-muted-foreground">${emptyMsg}</td></tr>`;
+      }
+      const revPending = document.getElementById('review-pending-count');
+      const revApproved = document.getElementById('review-approved-count');
+      if (revPending) revPending.textContent = '0 Pending';
+      if (revApproved) revApproved.textContent = '0 Approved';
+
+      const mmdArea = document.getElementById('mermaid-render-area');
+      const sourcePre = document.getElementById('mermaid-source-pre');
+      if (mmdArea) {
+        mmdArea.innerHTML = `<div class="text-xs text-muted-foreground py-12">${emptyMsg}</div>`;
+      }
+      if (sourcePre) sourcePre.textContent = '';
+    }
+
     // Fetch and initialize state
     async function loadAppState() {
       try {
@@ -1182,6 +1295,9 @@
         if (res.ok) {
           currentModel = await res.json();
           renderModelData(currentModel);
+        } else {
+          currentModel = null;
+          renderEmptyWorkspace(Boolean(selectedFileMeta));
         }
         await updateFreezeStatus();
       } catch (err) {
@@ -1198,7 +1314,15 @@
           const badge = document.getElementById('freeze-status-badge');
           const badgeText = document.getElementById('freeze-badge-text');
 
-          if (currentStatus.is_frozen) {
+          if (!currentStatus.has_model) {
+            if (currentStatus.current_filename) {
+              badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs text-blue-400 font-medium';
+              badgeText.textContent = `Ready: ${currentStatus.current_filename}`;
+            } else {
+              badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-800/80 border border-zinc-700 text-xs text-zinc-400 font-medium';
+              badgeText.textContent = 'Waiting for File';
+            }
+          } else if (currentStatus.is_frozen) {
             badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-medium';
             badgeText.textContent = `v${currentStatus.version}.0 Frozen (D6 Compliant)`;
           } else {
@@ -1241,8 +1365,13 @@
 
     // Run Full Pipeline
     async function runPipelineAction() {
+      if (!selectedFileMeta && !currentStatus?.current_filename) {
+        showToast('No File Selected', 'Please choose a metadata CSV or Excel file first before clicking Run AI Pipeline.', 'error');
+        return;
+      }
       const btn = document.getElementById('btn-run-pipeline');
       btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Running AI Pipeline...';
+      lucide.createIcons();
       try {
         const res = await fetch('/api/run_pipeline', {
           method: 'POST',
@@ -1250,8 +1379,17 @@
           body: JSON.stringify({})
         });
         const data = await res.json();
+        if (data.pre_check) {
+          lastPreCheckData = data.pre_check;
+          renderPreCheckData(data.pre_check);
+        }
         if (data.success) {
-          showToast('Pipeline Completed', `Generated ${data.tables} tables, ${data.rows} mapping rows through AI Medallion Pipeline!`, 'success');
+          if (data.classifications) {
+            renderClassificationData(data.classifications);
+          }
+          lastValidationReport = data.validation || { is_valid: data.valid, issues: [] };
+          lastRepairAttempts = data.repair_attempts || [];
+          showToast('Pipeline Completed', `Generated ${data.tables} tables, ${data.rows} mapping rows from ${data.source_file}!`, 'success');
           await loadAppState();
         } else {
           showToast('Pipeline Error', data.error || 'Pipeline execution failed', 'error');
@@ -1301,69 +1439,14 @@
     function renderModelData(model) {
       if (!model) return;
 
-      // Only render fallback sample ingest & classify rows if no dataset has been uploaded/loaded yet
-      if (!lastPreCheckData) {
-        const ingestBody = document.getElementById('ingest-table-body');
-        ingestBody.innerHTML = '';
-        const sampleCols = [
-          { table: 'BILLTO', col: 'BTCUST', type: 'DECIMAL(7,0)', is_pk: true, desc: 'Primary bill-to customer number' },
-          { table: 'BILLTO', col: 'BTNAME', type: 'CHAR(30)', is_pk: false, desc: 'Legal business name' },
-          { table: 'BILLTO', col: 'BTTMS', type: 'CHAR(20)', is_pk: false, desc: 'Payment terms code' },
-          { table: 'BILLTO', col: 'BTSTAT', type: 'CHAR(1)', is_pk: false, desc: 'A=Active, I=Inactive' },
-          { table: 'BILLTO', col: 'BTCRLM', type: 'DECIMAL(9,2)', is_pk: false, desc: 'Credit limit USD' },
-          { table: 'SHIPTO', col: 'STCUST', type: 'DECIMAL(7,0)', is_pk: true, desc: 'Primary ship-to destination' },
-          { table: 'SHIPTO', col: 'STBTCUST', type: 'DECIMAL(7,0)', is_pk: false, desc: 'Associated parent bill-to' },
-          { table: 'SHIPTO', col: 'STNAME', type: 'CHAR(30)', is_pk: false, desc: 'Facility delivery name' },
-          { table: 'SHIPTO', col: 'STUPDT', type: 'DATE', is_pk: false, desc: 'Last record update timestamp' },
-          { table: 'INVLIN', col: 'INVNBR', type: 'BIGINT', is_pk: true, desc: 'Unique invoice number' },
-          { table: 'INVLIN', col: 'LINNBR', type: 'INTEGER', is_pk: true, desc: 'Invoice line sequence number' },
-          { table: 'INVLIN', col: 'STCUST', type: 'DECIMAL(7,0)', is_pk: false, desc: 'Destination ship-to account' },
-          { table: 'INVLIN', col: 'INVDAT', type: 'DATE', is_pk: false, desc: 'Invoice posting date' },
-          { table: 'INVLIN', col: 'QTY', type: 'DECIMAL(9,3)', is_pk: false, desc: 'Billed units quantity' },
-          { table: 'INVLIN', col: 'EXTAMT', type: 'DECIMAL(11,2)', is_pk: false, desc: 'Net line amount USD' },
-        ];
-        sampleCols.forEach(c => {
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-zinc-900/50 transition';
-          tr.innerHTML = `
-            <td class="px-4 py-2.5 font-mono text-zinc-300">${c.table}</td>
-            <td class="px-4 py-2.5 font-mono font-medium text-white">${c.col}</td>
-            <td class="px-4 py-2.5 font-mono text-zinc-400">${c.type}</td>
-            <td class="px-4 py-2.5">${c.is_pk ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-mono text-[10px]">PK</span>' : '-'}</td>
-            <td class="px-4 py-2.5 text-zinc-300">${c.desc}</td>
-            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-medium text-[10px]">Clean</span></td>
-          `;
-          ingestBody.appendChild(tr);
-        });
-
-        // Classify Table
-        const classifyBody = document.getElementById('classify-table-body');
-        classifyBody.innerHTML = '';
-        sampleCols.forEach(c => {
-          const role = c.is_pk ? 'Identifier' : c.col.includes('DAT') || c.col.includes('DT') ? 'Date' : c.col.includes('AMT') || c.col.includes('CRLM') ? 'Amount' : c.col.includes('QTY') ? 'Metric' : c.col.includes('STAT') ? 'Status Code' : 'Text';
-          const snake = c.col.toLowerCase().replace('bt', 'bill_to_').replace('st', 'ship_to_').replace('cust', 'customer_id');
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-zinc-900/50 transition';
-          tr.innerHTML = `
-            <td class="px-4 py-2.5 font-mono text-zinc-400">${c.table}</td>
-            <td class="px-4 py-2.5 font-mono text-white font-medium">${c.col}</td>
-            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium">${role}</span></td>
-            <td class="px-4 py-2.5">${c.is_pk ? '<span class="text-emerald-400 font-mono text-xs">Yes (Natural)</span>' : '<span class="text-zinc-500">-</span>'}</td>
-            <td class="px-4 py-2.5 font-mono text-blue-400">${snake}</td>
-            <td class="px-4 py-2.5 font-mono text-emerald-400">0.96</td>
-            <td class="px-4 py-2.5 text-muted-foreground">${c.desc}</td>
-          `;
-          classifyBody.appendChild(tr);
-        });
-      }
-
       // Bronze, Silver, Gold Containers
       renderLayerTables('Bronze', 'bronze-tables-container');
       renderLayerTables('Silver', 'silver-tables-container');
       renderLayerTables('Gold', 'gold-tables-container');
 
-      // Rules Scorecard with Intent (V01 - V15)
-      renderRulesScorecard();
+      // Rules Scorecard with Intent (V01 - V15) & Repair Log
+      renderRulesScorecard(lastValidationReport || { is_valid: true, issues: [] });
+      renderRepairLog(model, lastValidationReport, lastRepairAttempts);
 
       // Review Table
       const reviewBody = document.getElementById('review-table-body');
@@ -1556,6 +1639,17 @@
       if (layer === 'bronze' && btnBrz) btnBrz.className = 'px-3 py-1 rounded bg-zinc-800 text-white font-medium text-xs';
       if (layer === 'lineage' && btnLin) btnLin.className = 'px-3 py-1 rounded bg-zinc-800 text-white font-medium text-xs';
 
+      const mmdArea = document.getElementById('mermaid-render-area');
+      const sourcePre = document.getElementById('mermaid-source-pre');
+
+      if (!currentModel) {
+        if (mmdArea) {
+          mmdArea.innerHTML = '<div class="text-xs text-muted-foreground py-12">No ERD generated yet. Select a metadata file and click <b>Run AI Pipeline</b>.</div>';
+        }
+        if (sourcePre) sourcePre.textContent = '';
+        return;
+      }
+
       if (!erdCache) {
         try {
           const res = await fetch('/api/erd');
@@ -1565,8 +1659,6 @@
         }
       }
 
-      const mmdArea = document.getElementById('mermaid-render-area');
-      const sourcePre = document.getElementById('mermaid-source-pre');
       const code = erdCache ? erdCache[layer] : '';
 
       sourcePre.textContent = code;
@@ -1981,7 +2073,7 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    function renderRulesScorecard() {
+    function renderRulesScorecard(validationReport = null) {
       const scorecard = document.getElementById('rules-scorecard');
       if (!scorecard) return;
       scorecard.innerHTML = '';
@@ -2003,15 +2095,38 @@
         { id: 'V15', intent: 'Lineage chain is unbroken', desc: 'Guarantees end-to-end trace from Bronze through Silver into Gold models.' }
       ];
 
+      const summaryBadge = document.getElementById('validation-summary-badge');
+      const issues = validationReport && Array.isArray(validationReport.issues) ? validationReport.issues : [];
+      const failedByRule = new Set(issues.filter(i => i.severity === 'Fail' || i.severity === 'Blocking').map(i => i.rule_id));
+
+      if (summaryBadge) {
+        if (!validationReport) {
+          summaryBadge.className = 'px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 text-xs font-semibold';
+          summaryBadge.textContent = 'Pending Pipeline Run';
+        } else if (failedByRule.size === 0) {
+          summaryBadge.className = 'px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold';
+          summaryBadge.textContent = 'All 15 Rules Passed (0 Violations)';
+        } else {
+          summaryBadge.className = 'px-3 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold';
+          summaryBadge.textContent = `${failedByRule.size} Rule(s) Failed (${issues.length} Violations)`;
+        }
+      }
+
       rulesList.forEach(r => {
+        let statusPill = `<span class="text-zinc-400 font-semibold flex items-center gap-1 text-[11px] bg-zinc-800 px-2 py-0.5 rounded-full"><i data-lucide="clock" class="w-3 h-3"></i> Pending</span>`;
+        if (validationReport) {
+          if (failedByRule.has(r.id)) {
+            statusPill = `<span class="text-red-400 font-semibold flex items-center gap-1 text-[11px] bg-red-500/10 px-2 py-0.5 rounded-full"><i data-lucide="x" class="w-3 h-3"></i> Fail</span>`;
+          } else {
+            statusPill = `<span class="text-emerald-400 font-semibold flex items-center gap-1 text-[11px] bg-emerald-500/10 px-2 py-0.5 rounded-full"><i data-lucide="check" class="w-3 h-3"></i> Pass</span>`;
+          }
+        }
         const div = document.createElement('div');
         div.className = 'p-3 rounded-lg bg-zinc-900 border border-zinc-800 flex flex-col justify-between hover:border-zinc-700 transition group';
         div.innerHTML = `
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <span class="font-mono text-xs font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">${r.id}</span>
-            <span class="text-emerald-400 font-semibold flex items-center gap-1 text-[11px] bg-emerald-500/10 px-2 py-0.5 rounded-full">
-              <i data-lucide="check" class="w-3 h-3"></i> Pass
-            </span>
+            ${statusPill}
           </div>
           <div class="text-xs font-semibold text-zinc-100 group-hover:text-white leading-snug">
             ${r.intent}
@@ -2025,9 +2140,43 @@
       lucide.createIcons();
     }
 
-    // Init on page load
+    function renderRepairLog(model, validationReport, attempts) {
+      const container = document.getElementById('repair-log-container');
+      if (!container) return;
+      const failCount = (validationReport?.issues || []).filter(i => i.severity === 'Fail' || i.severity === 'Blocking').length;
+      const steps = [];
+      steps.push(`
+        <div class="flex items-start gap-3 p-2.5 rounded bg-zinc-950 border border-zinc-800/80">
+          <div class="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-[10px] font-bold">1</div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-zinc-200">Deterministic Validation Check (V01–V15)</span>
+              <span class="font-mono text-[11px] ${failCount === 0 ? 'text-emerald-400' : 'text-red-400'}">${failCount === 0 ? 'PASSED' : failCount + ' VIOLATIONS'}</span>
+            </div>
+            <p class="text-muted-foreground text-[11px] mt-0.5">Checked ${model.rows.length} mapping rows across ${model.tables.length} tables (Bronze, Silver, Gold).</p>
+          </div>
+        </div>
+      `);
+      (attempts || []).forEach((att, idx) => {
+        steps.push(`
+          <div class="flex items-start gap-3 p-2.5 rounded bg-zinc-950 border border-zinc-800/80">
+            <div class="h-5 w-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 text-[10px] font-bold">${idx + 2}</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-zinc-200">Autonomous Repair Cycle #${att.attempt_number || (idx + 1)}</span>
+                <span class="font-mono text-[11px] text-blue-400">${att.success ? 'RESOLVED' : 'REVIEW'}</span>
+              </div>
+              <p class="text-muted-foreground text-[11px] mt-0.5">Processed ${(att.issues_sent || []).length} validation issue(s) with ${(att.agent_corrected_items || []).length} correction(s).</p>
+            </div>
+          </div>
+        `);
+      });
+      container.innerHTML = steps.join('');
+    }
+
+    // Init on page load — start completely empty until user selects a file and clicks Run AI Pipeline
     window.addEventListener('DOMContentLoaded', () => {
-      renderRulesScorecard();
+      renderEmptyWorkspace(false);
       lucide.createIcons();
       loadAppState();
     });
