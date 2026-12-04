@@ -1,0 +1,4 @@
+need_id,title,grain,measures,dimensions
+N01,Sales by ship-to over time,one invoice line,line amount; line tax; quantity,ship-to; month; item
+N02,Sales by parent customer at time of sale,one invoice line,line amount,hierarchy customer at invoice date; month
+N03,Credit limit and terms by bill-to,one bill-to,credit limit,payment terms; account status

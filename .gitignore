@@ -1,0 +1,48 @@
+# Secrets & local environment
+.env
+.env.local
+*.key
+*.pem
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# PyInstaller build outputs (EXE is published via GitHub Releases)
+build/
+dist/
+*.egg-info/
+
+# Runtime logs & generated artifacts
+data/agent_calls.log
+data/bronze_output.json
+data/frozen_model_*.json
+data/generated_model.json
+data/mapping_workbook*.xlsx
+data/uploaded_metadata.csv
+data/erd/
+*.log
+
+# Local scratch, raw datasets & helper directories
+.agents/
+raw files/
+metadata file/
+ecommerce_orders.csv
+Mapping Tool Walkthrough (1).html
+mcp_config.json
+docs/
+generate_overview_pdf.py
+generate_user_guide_pdf.py
+scripts/generate_manual_pdf.py
+scripts/generate_overview_pdf.py
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

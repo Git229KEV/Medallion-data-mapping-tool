@@ -1,0 +1,87 @@
+# Configuration for AI Medallion Data Mapping Tool
+# Stage 1: Local Ollama by default, router forwards to Azure OpenAI for complex explanations/clarifications/repair
+
+provider:
+  local:
+    type: ollama
+    base_url: "http://localhost:11434/v1"
+    api_key_env: "OLLAMA_API_KEY"
+    default_model: "llama3.1:8b"
+    temperature: 0
+    max_context: 32000
+    structured_output: json_schema
+    stage_models:
+      classify: "llama3.2:3b"
+      silver: "llama3.1:8b"
+      gold: "llama3.1:8b"
+      mapping: "llama3.1:8b"
+
+  remote:
+    type: azure_openai
+    api_key_env: "AZURE_OPENAI_API_KEY"
+    deployment_name: "gpt-6.1-terra"
+    azure_endpoint: "https://csvtoeib.openai.azure.com/"
+    api_version: "2023-05-15"
+    temperature: 0
+
+  azure:
+    type: azure_openai
+    api_key_env: "AZURE_OPENAI_API_KEY"
+    deployment_name: "gpt-6.1-terra"
+    azure_endpoint: "https://csvtoeib.openai.azure.com/"
+    api_version: "2023-05-15"
+    temperature: 0
+
+  anthropic:
+    type: anthropic
+    api_key_env: "ANTHROPIC_API_KEY"
+    default_model: "claude-sonnet-5-5"
+    temperature: 0
+    max_context: 200000
+    structured_output: json_schema
+    stage_models:
+      classify: "claude-haiku-5-5"
+      silver: "claude-sonnet-5-5"
+      gold: "claude-opus-5-5"
+      mapping: "claude-sonnet-5-5"
+      repair: "claude-fable-5-1"
+      explain: "claude-opus-5-5"
+
+  gemini:
+    type: gemini
+    api_key_env: "GEMINI_API_KEY"
+    default_model: "gemini-4-argon"
+    temperature: 0
+    max_context: 1000000
+    stage_models:
+      classify: "gemini-3.6-flash"
+      silver: "gemini-3.8-flash"
+      gold: "gemini-4-argon"
+      mapping: "gemini-3.8-flash"
+      repair: "gemini-4-argon"
+      explain: "gemini-4-argon"
+
+router:
+  default_engine: "azure"
+  preferred_remote: "azure"
+  route_explanations_to_remote: true
+  route_unresolved_repairs_to_remote: true
+  escalation_confidence_limit: 0.8
+  max_repair_retries: 3
+
+profiling:
+  enabled: false
+  sample_values: false
+
+defaults:
+  scd_default: 1
+  bronze_prefix: "Brz"
+  silver_prefix: "Slv"
+  gold_prefixes:
+    dimension: "Dim"
+    fact: "Fact"
+    aggregate: "Aggr"
+
+policies:
+  d5_input_source: "csv" # Initial release uses CSV data dictionary
+  d6_freeze_policy: "explicit_review" # Block freeze if any row remains 'proposed' or 'needs approval'

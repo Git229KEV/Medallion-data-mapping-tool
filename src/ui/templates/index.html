@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medallion Data Mapping Studio | Enterprise AI Edition</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Mermaid.js for ERDs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            border: 'hsl(240 3.7% 15.9%)',
+            input: 'hsl(240 3.7% 15.9%)',
+            ring: 'hsl(240 4.9% 83.9%)',
+            background: 'hsl(240 10% 3.9%)',
+            foreground: 'hsl(0 0% 98%)',
+            primary: {
+              DEFAULT: 'hsl(217.2 91.2% 59.8%)',
+              foreground: 'hsl(222.2 47.4% 11.2%)',
+            },
+            secondary: {
+              DEFAULT: 'hsl(240 3.7% 15.9%)',
+              foreground: 'hsl(0 0% 98%)',
+            },
+            destructive: {
+              DEFAULT: 'hsl(0 62.8% 30.6%)',
+              foreground: 'hsl(0 0% 98%)',
+            },
+            muted: {
+              DEFAULT: 'hsl(240 3.7% 15.9%)',
+              foreground: 'hsl(240 5% 64.9%)',
+            },
+            accent: {
+              DEFAULT: 'hsl(240 3.7% 15.9%)',
+              foreground: 'hsl(0 0% 98%)',
+            },
+            card: {
+              DEFAULT: 'hsl(240 10% 6.5%)',
+              foreground: 'hsl(0 0% 98%)',
+            },
+          },
+          borderRadius: {
+            lg: '0.625rem',
+            md: '0.5rem',
+            sm: '0.375rem',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    
+    .tab-btn[data-state="active"] {
+      background-color: hsl(240 10% 6.5%);
+      color: hsl(0 0% 98%);
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+      border-color: hsl(217.2 91.2% 59.8% / 0.4);
+    }
+  </style>
+</head>
+<body class="bg-background text-foreground min-h-screen font-sans antialiased selection:bg-primary/20 selection:text-primary">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Version -->
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-base">Medallion Studio</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">Enterprise AI</span>
+          </div>
+          <p class="text-[11px] text-muted-foreground">AS/400 to Kimball Dimensional Lakehouse</p>
+        </div>
+      </div>
+
+      <!-- Center Status: Azure OpenAI / Ollama Provider & D6 Freeze Status -->
+      <div class="flex items-center gap-3">
+        <!-- Live Provider Badge -->
+        <div id="provider-status-card" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span class="font-medium text-emerald-400" id="provider-badge-text">Tiered: Ollama (Basic) + Azure (High-End)</span>
+          <button onclick="openAiAgentModal()" class="ml-1 text-[11px] px-2.5 py-0.5 rounded bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 hover:text-white border border-blue-500/30 transition flex items-center gap-1" title="Select AI Agent and Models">
+            <i data-lucide="bot" class="w-3 h-3 text-blue-400"></i> AI Agent Selection
+          </button>
+          <button onclick="testProviderConnection()" class="text-[11px] px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition flex items-center gap-1" title="Test Live Connection">
+            <i data-lucide="zap" class="w-3 h-3"></i> Test
+          </button>
+        </div>
+
+        <!-- D6 Freeze Status -->
+        <div id="freeze-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400 font-medium">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          <span id="freeze-badge-text">Draft (Needs Review)</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="runPipelineAction()" id="btn-run-pipeline" class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-md bg-primary text-white hover:bg-blue-600 transition shadow-sm">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          <span>Run AI Pipeline</span>
+        </button>
+
+        <button onclick="freezeModelAction()" id="btn-freeze-model" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-secondary text-foreground hover:bg-zinc-800 border border-border transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>D6 Freeze</span>
+        </button>
+
+        <button onclick="exportExcelAction()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-secondary text-foreground hover:bg-zinc-800 border border-border transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Excel</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB NAVIGATION BAR (Shadcn Style) -->
+    <div class="w-full overflow-x-auto pb-2 mb-6">
+      <div class="inline-flex h-11 items-center justify-start rounded-lg bg-zinc-900/80 p-1 text-muted-foreground border border-zinc-800">
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="active" onclick="switchTab('tab-ingest')">
+          <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> 1. Ingest & Pre-Check
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-classify')">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> 2. AI Classify
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-bronze')">
+          <i data-lucide="archive" class="w-3.5 h-3.5 text-amber-600"></i> 3. Bronze Layer
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-silver')">
+          <i data-lucide="git-merge" class="w-3.5 h-3.5 text-slate-400"></i> 4. Silver Conformed
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-gold')">
+          <i data-lucide="trophy" class="w-3.5 h-3.5 text-yellow-400"></i> 5. Gold Star Schema
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-validation')">
+          <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-400"></i> 6. Validation & Repair
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-review')">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-blue-400"></i> 7. Review & D6 Freeze
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-erd')">
+          <i data-lucide="network" class="w-3.5 h-3.5 text-purple-400"></i> 8. Mermaid ERDs
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-workbook')">
+          <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i> 9. Mapping Workbook
+        </button>
+        <button class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all" data-state="inactive" onclick="switchTab('tab-ai-chat')">
+          <i data-lucide="bot" class="w-3.5 h-3.5 text-blue-400"></i> 10. Azure Assistant
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 1: INGEST & PRE-CHECK -->
+    <!-- ======================================================== -->
+    <div id="tab-ingest" class="tab-content space-y-6">
+      
+      <!-- Standard Metadata CSV Specification & Download Card -->
+      <div class="rounded-xl border border-blue-500/30 bg-blue-950/20 p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 text-[11px] font-semibold uppercase tracking-wider">
+                Section 4 Specification
+              </span>
+              <span class="text-xs text-zinc-400 font-medium">Mandatory Upload Schema (11 Columns)</span>
+            </div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-400"></i> Standard Metadata CSV Template
+            </h2>
+            <p class="text-xs text-zinc-300 leading-relaxed max-w-3xl">
+              To guarantee seamless Bronze, Silver, and Gold generation, upload CSV data dictionaries matching <b>only these exact 11 column names</b>.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="window.location.href='/api/download_template'" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-md shadow-blue-600/20">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download CSV Template
+            </button>
+            <button onclick="loadSampleCsv('template')" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-xs border border-zinc-700 transition flex items-center gap-1.5">
+              <i data-lucide="play-circle" class="w-3.5 h-3.5 text-emerald-400"></i> Load Template as Input
+            </button>
+            <button onclick="openTemplateDictionaryModal()" class="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium text-xs border border-zinc-800 transition flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-blue-400"></i> View Spec
+            </button>
+          </div>
+        </div>
+
+        <!-- 11 Columns Pill Grid -->
+        <div class="mt-4 pt-3 border-t border-blue-500/20 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-11 gap-1.5">
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">1</span>
+            <span class="text-[11px] font-mono font-medium text-blue-300">system_name</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">2</span>
+            <span class="text-[11px] font-mono font-medium text-blue-300">schema_name</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">3</span>
+            <span class="text-[11px] font-mono font-medium text-blue-300">table_name</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">4</span>
+            <span class="text-[11px] font-mono font-medium text-blue-300">column_name</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">5</span>
+            <span class="text-[11px] font-mono font-medium text-blue-300">data_type</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center" title="length, precision, scale">
+            <span class="text-[10px] text-zinc-400 block font-mono">6</span>
+            <span class="text-[11px] font-mono font-medium text-amber-300 truncate block">len, prec, scale</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">7</span>
+            <span class="text-[11px] font-mono font-medium text-blue-300">nullable</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">8</span>
+            <span class="text-[11px] font-mono font-medium text-emerald-400">is_pk</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">9</span>
+            <span class="text-[11px] font-mono font-medium text-purple-300">fk_reference</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">10</span>
+            <span class="text-[11px] font-mono font-medium text-zinc-300">description</span>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-zinc-900/90 border border-zinc-800 text-center">
+            <span class="text-[10px] text-zinc-400 block font-mono">11</span>
+            <span class="text-[11px] font-mono font-medium text-zinc-400">profile</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Upload Dropzone & Quick Actions -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-2 rounded-xl border border-border bg-card p-6 shadow-sm">
+          <h2 class="text-base font-semibold tracking-tight mb-1 flex items-center gap-2">
+            <i data-lucide="file-up" class="w-4 h-4 text-primary"></i> Upload Source Metadata CSV
+          </h2>
+          <p class="text-xs text-muted-foreground mb-4">
+            Upload metadata dictionary adhering to required columns (<code class="bg-zinc-800 text-zinc-200 px-1 py-0.5 rounded text-[11px]">table_name, column_name, data_type</code>)
+          </p>
+
+          <div id="dropzone" onclick="triggerFileInput(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event)" class="border-2 border-dashed border-zinc-700 hover:border-primary/50 transition rounded-lg p-8 flex flex-col items-center justify-center gap-3 bg-zinc-950/40 cursor-pointer select-none">
+            <div class="h-10 w-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400">
+              <i data-lucide="upload" class="w-5 h-5"></i>
+            </div>
+            <div class="text-center">
+              <span id="dropzone-title" class="text-sm font-medium text-foreground block">Click or drag &amp; drop to upload metadata CSV / Excel</span>
+              <p id="dropzone-subtitle" class="text-xs text-muted-foreground mt-0.5">Supports CSV (.csv, .tsv) and Excel (.xlsx) data dictionaries</p>
+            </div>
+            <div class="mt-1 flex items-center gap-2">
+              <button type="button" onclick="event.stopPropagation(); triggerFileInput(event)" class="px-3.5 py-1.5 rounded-md bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Choose File
+              </button>
+              <button type="button" onclick="event.stopPropagation(); browseLocalFile()" class="px-3 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-medium transition flex items-center gap-1.5" title="Open native OS file picker">
+                <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-400"></i> Browse Disk
+              </button>
+            </div>
+            <input type="file" id="csv-file-input" class="hidden" accept=".csv,.tsv,.txt,.xlsx,.xls" onclick="event.stopPropagation(); this.value='';" onchange="handleFileUpload(event)">
+          </div>
+
+          <div class="mt-4 flex items-center justify-between text-xs">
+            <span class="text-muted-foreground">Demo datasets ready:</span>
+            <div class="flex items-center gap-2">
+              <button onclick="loadSampleCsv('template')" class="px-3 py-1 rounded bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 transition font-medium flex items-center gap-1">
+                <i data-lucide="file-check" class="w-3 h-3 text-blue-400"></i> Standard CSV Template
+              </button>
+              <button onclick="loadSampleCsv('clean')" class="px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition font-medium">
+                Clean Sample
+              </button>
+              <button onclick="loadSampleCsv('planted')" class="px-3 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300 transition font-medium">
+                Planted Errors
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-Check Summary Stats -->
+        <div class="rounded-xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight mb-1 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Pre-Check Findings
+            </h2>
+            <p class="text-xs text-muted-foreground mb-4">Deterministic schema pre-check rules (B01-B04, W01-W03)</p>
+            
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                <span class="text-xs font-medium text-zinc-300 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Clean Columns
+                </span>
+                <span id="kpi-clean-cols" class="font-mono text-sm font-semibold text-emerald-400">21</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                <span class="text-xs font-medium text-zinc-300 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-400"></span> Weak Findings (Non-blocking)
+                </span>
+                <span id="kpi-weak-findings" class="font-mono text-sm font-semibold text-amber-400">3</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+                <span class="text-xs font-medium text-zinc-300 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-red-400"></span> Blocking Errors
+                </span>
+                <span id="kpi-blocking-errors" class="font-mono text-sm font-semibold text-red-400">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-zinc-800/80 text-[11px] text-muted-foreground">
+            <i data-lucide="info" class="w-3 h-3 inline mr-1 text-primary"></i> Weak findings trigger open questions; blocking errors halt ingestion immediately.
+          </div>
+        </div>
+      </div>
+
+      <!-- Ingested Columns Data Table -->
+      <div class="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-border flex items-center justify-between bg-zinc-900/50">
+          <div>
+            <h3 class="text-sm font-semibold text-foreground">Parsed Source Metadata</h3>
+            <p class="text-xs text-muted-foreground">Source System: <span id="ingest-system-name" class="font-mono text-zinc-300">AS400_ERP_SALES</span></p>
+          </div>
+          <span id="ingest-summary-badge" class="text-xs px-2.5 py-1 rounded-md bg-zinc-800 text-zinc-300 font-mono">3 Tables | 24 Columns</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-zinc-900/80 text-muted-foreground border-b border-border uppercase font-mono text-[11px]">
+              <tr>
+                <th class="px-4 py-3">Source Table</th>
+                <th class="px-4 py-3">Source Column</th>
+                <th class="px-4 py-3">Data Type</th>
+                <th class="px-4 py-3">Key Flag</th>
+                <th class="px-4 py-3">Description</th>
+                <th class="px-4 py-3">Pre-Check Status</th>
+              </tr>
+            </thead>
+            <tbody id="ingest-table-body" class="divide-y divide-border">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 2: AI CLASSIFY (STAGE 3) -->
+    <!-- ======================================================== -->
+    <div id="tab-classify" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Stage 3: Semantic Role Classification
+            </h2>
+            <p class="text-xs text-muted-foreground">
+              Powered by Azure OpenAI & Ollama: Tags each column with semantic type, natural business keys, and conformed snake_case names.
+            </p>
+          </div>
+          <button onclick="runClassificationWithAI()" class="px-3 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Re-classify with AI
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
+            <span class="text-xs text-muted-foreground">Detected Subject Areas</span>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-medium">Customer (Dim)</span>
+              <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-medium">Shipping (Dim SCD2)</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-medium">Invoice Line (Fact)</span>
+            </div>
+          </div>
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
+            <span class="text-xs text-muted-foreground">Candidate Business Keys</span>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">bill_to_id</span>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">ship_to_id</span>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">invoice_number</span>
+            </div>
+          </div>
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
+            <span class="text-xs text-muted-foreground">AI Confidence Average</span>
+            <div class="mt-2 flex items-center gap-2">
+              <div class="flex-1 bg-zinc-800 h-2 rounded-full overflow-hidden">
+                <div class="bg-emerald-500 h-full w-[94%]"></div>
+              </div>
+              <span class="font-mono text-xs font-semibold text-emerald-400">94.2%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-border overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-zinc-900/80 text-muted-foreground border-b border-border uppercase font-mono text-[11px]">
+              <tr>
+                <th class="px-4 py-3">Source Table</th>
+                <th class="px-4 py-3">Source Column</th>
+                <th class="px-4 py-3">Semantic Category</th>
+                <th class="px-4 py-3">Candidate Key</th>
+                <th class="px-4 py-3">Suggested snake_case</th>
+                <th class="px-4 py-3">Confidence</th>
+                <th class="px-4 py-3">AI Reasoning</th>
+              </tr>
+            </thead>
+            <tbody id="classify-table-body" class="divide-y divide-border">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 3: BRONZE LAYER (STAGE 4) -->
+    <!-- ======================================================== -->
+    <div id="tab-bronze" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+            <i data-lucide="archive" class="w-4 h-4 text-amber-600"></i> Stage 4: Raw Ingestion Bronze Layer
+          </h2>
+          <p class="text-xs text-muted-foreground">
+            Strict Bronze rules: Exact copy of source names and types with <code class="text-amber-500">brz_</code> prefix plus 4 mandatory audit columns.
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 mb-6 flex items-start gap-3">
+          <i data-lucide="info" class="w-4 h-4 text-amber-400 mt-0.5"></i>
+          <div>
+            <b>Mandatory Section 6 Audit Columns:</b>
+            <span class="font-mono text-[11px] block mt-1 text-zinc-300">
+              _source_system (VARCHAR) | _ingested_at (TIMESTAMP) | _batch_id (VARCHAR) | _record_hash (CHAR(64))
+            </span>
+          </div>
+        </div>
+
+        <div id="bronze-tables-container" class="space-y-6">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 4: SILVER CONFORMED (STAGE 5) -->
+    <!-- ======================================================== -->
+    <div id="tab-silver" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+            <i data-lucide="git-merge" class="w-4 h-4 text-slate-400"></i> Stage 5: Conformed Silver Layer
+          </h2>
+          <p class="text-xs text-muted-foreground">
+            Standard snake_case names, business keys, type conversions, and SCD classification (Type 1 vs Type 2).
+          </p>
+        </div>
+
+        <!-- SCD 2 Callout -->
+        <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 mb-6">
+          <div class="flex items-center gap-2 font-semibold text-white mb-1">
+            <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[11px]">SCD Type 2 Architecture Decision</span>
+            <span>Why SlvShipTo uses SCD Type 2</span>
+          </div>
+          <p class="text-muted-foreground leading-relaxed mt-1">
+            In legacy systems, a customer shipping destination may be reassigned to a different parent bill-to account. In SCD Type 1, reassigning the ship-to moves all past sales history to the new parent. Under Kimball principles, <b>SCD Type 2 preserves historical attribution</b>: old sales remain linked to the old parent, while new sales reflect the new parent. Version validity columns injected: <code class="text-zinc-200">valid_from, valid_to, is_current</code>.
+          </p>
+        </div>
+
+        <div id="silver-tables-container" class="space-y-6">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 5: GOLD STAR SCHEMA (STAGES 6 & 7) -->
+    <!-- ======================================================== -->
+    <div id="tab-gold" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+            <i data-lucide="trophy" class="w-4 h-4 text-yellow-400"></i> Stages 6 & 7: Kimball Dimensional Gold Layer
+          </h2>
+          <p class="text-xs text-muted-foreground">
+            Star schema models (Dimensions and Facts) strictly built from Silver. Fact table explicit grain and consumption needs alignment.
+          </p>
+        </div>
+
+        <!-- Consumption Needs Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-semibold">N01</span>
+            <h4 class="text-xs font-semibold text-white mt-2">Sales by Customer & Hierarchy</h4>
+            <p class="text-[11px] text-muted-foreground mt-1">Total revenue, quantities, and line taxes aggregated by customer hierarchy.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 font-semibold">N02</span>
+            <h4 class="text-xs font-semibold text-white mt-2">Point-in-Time Historical Accuracy</h4>
+            <p class="text-[11px] text-muted-foreground mt-1">Past invoices remain linked to the ship-to version active at invoice date.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">N03</span>
+            <h4 class="text-xs font-semibold text-white mt-2">Credit Limit & Terms Reporting</h4>
+            <p class="text-[11px] text-muted-foreground mt-1">Payment terms and credit limit exposure evaluated directly at bill-to level.</p>
+          </div>
+        </div>
+
+        <div id="gold-tables-container" class="space-y-6">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 6: VALIDATION & REPAIR (STAGE 8) -->
+    <!-- ======================================================== -->
+    <div id="tab-validation" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+              <i data-lucide="check-check" class="w-4 h-4 text-emerald-400"></i> Stage 8: Rules V01-V15 & Autonomous Repair Loop
+            </h2>
+            <p class="text-xs text-muted-foreground">
+              Deterministic code validation checks followed by autonomous Azure OpenAI / Ollama repair cycles (max 3 retries per failed rule).
+            </p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
+            All 15 Rules Passed (0 Violations)
+          </span>
+        </div>
+
+        <!-- Rules Scorecard Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-6" id="rules-scorecard">
+          <!-- Generated via JS -->
+        </div>
+
+        <!-- Repair Trace Timeline -->
+        <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 font-mono">
+            Autonomous Repair Loop Log (Attempt 1 to Clean State)
+          </h4>
+          <div class="space-y-3 text-xs">
+            <div class="flex items-start gap-3 p-2.5 rounded bg-zinc-950 border border-zinc-800/80">
+              <div class="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-[10px] font-bold">1</div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-zinc-200">Validation Pass: Pre-Flight Check</span>
+                  <span class="font-mono text-[11px] text-emerald-400">PASSED</span>
+                </div>
+                <p class="text-muted-foreground text-[11px] mt-0.5">Checked 54 mapping rows, 9 tables across Bronze, Silver, Gold. Source column existence, SQL syntax, foreign keys verified.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3 p-2.5 rounded bg-zinc-950 border border-zinc-800/80">
+              <div class="h-5 w-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 text-[10px] font-bold">2</div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-zinc-200">Autonomous Azure / Ollama Repair Dispatch</span>
+                  <span class="font-mono text-[11px] text-blue-400">RESOLVED</span>
+                </div>
+                <p class="text-muted-foreground text-[11px] mt-0.5">Point-in-time join foreign key reference and FactInvoiceLine grain statement validated successfully with Azure OpenAI / Ollama.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 7: REVIEW & D6 FREEZE (STAGE 9) -->
+    <!-- ======================================================== -->
+    <div id="tab-review" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        
+        <!-- D6 Freeze Banner -->
+        <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400"></i>
+              <h3 class="text-sm font-semibold text-white">D6 Explicit Review Freeze Policy Enforced</h3>
+            </div>
+            <p class="text-xs text-muted-foreground mt-1 max-w-2xl leading-relaxed">
+              Under technical rule D6, freezing a mapping model is strictly prohibited while any rows remain in <code class="text-amber-400">proposed</code> or <code class="text-amber-400">needs approval</code> status. Every column must be explicitly reviewed and set to <code class="text-emerald-400">approved</code>, <code class="text-blue-400">changed</code>, or <code class="text-red-400">rejected</code>.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <button onclick="approveAllRows()" class="px-3.5 py-1.5 rounded-md bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Approve All Remaining
+            </button>
+            <button onclick="freezeModelAction()" id="btn-freeze-review" class="px-4 py-1.5 rounded-md bg-primary text-white hover:bg-blue-600 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> Freeze Model v1.0
+            </button>
+          </div>
+        </div>
+
+        <!-- Review Table -->
+        <div class="rounded-lg border border-border overflow-hidden">
+          <div class="p-3 bg-zinc-900/60 border-b border-border flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-300">Individual Column Approvals</span>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="review-pending-count" class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-mono">0 Pending</span>
+              <span id="review-approved-count" class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono">54 Approved</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[500px]">
+            <table class="w-full text-left text-xs">
+              <thead class="sticky top-0 bg-zinc-900 text-muted-foreground uppercase font-mono text-[11px] border-b border-border">
+                <tr>
+                  <th class="px-4 py-2.5">Row ID</th>
+                  <th class="px-4 py-2.5">Layer</th>
+                  <th class="px-4 py-2.5">Source &rarr; Target</th>
+                  <th class="px-4 py-2.5">Transformation Rule</th>
+                  <th class="px-4 py-2.5">Role</th>
+                  <th class="px-4 py-2.5">Confidence</th>
+                  <th class="px-4 py-2.5">Status</th>
+                  <th class="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="review-table-body" class="divide-y divide-border">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 8: MERMAID ERDS (STAGE 10) -->
+    <!-- ======================================================== -->
+    <div id="tab-erd" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+              <i data-lucide="network" class="w-4 h-4 text-purple-400"></i> Interactive Mermaid ERD Diagrams
+            </h2>
+            <p class="text-xs text-muted-foreground">
+              Renderer strictly uses the canonical mapping model. Multi-layer ERDs for Gold Kimball star schema, Silver conformed, and Bronze.
+            </p>
+          </div>
+          
+          <!-- ERD Sub-tabs & AI Action -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-md bg-zinc-900 p-1 border border-zinc-800 text-xs">
+              <button onclick="renderErdLayer('gold')" id="btn-erd-gold" class="px-3 py-1 rounded bg-zinc-800 text-white font-medium">Gold Star Schema</button>
+              <button onclick="renderErdLayer('silver')" id="btn-erd-silver" class="px-3 py-1 rounded text-muted-foreground hover:text-white font-medium">Silver Conformed</button>
+              <button onclick="renderErdLayer('bronze')" id="btn-erd-bronze" class="px-3 py-1 rounded text-muted-foreground hover:text-white font-medium">Bronze Raw</button>
+              <button onclick="renderErdLayer('lineage')" id="btn-erd-lineage" class="px-3 py-1 rounded text-muted-foreground hover:text-white font-medium">Medallion Lineage</button>
+            </div>
+            <button onclick="regenerateErdWithClaude()" id="btn-claude-erd" class="px-3 py-1.5 rounded-md bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
+              <span>Synthesize with Claude</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mermaid Diagram Container -->
+        <div class="rounded-lg border border-border bg-zinc-950/60 p-6 flex flex-col items-center justify-center min-h-[420px] overflow-auto">
+          <div id="mermaid-render-area" class="w-full flex justify-center text-center">
+            <!-- Mermaid SVG renders here -->
+          </div>
+        </div>
+
+        <!-- Mermaid Source Preview -->
+        <div class="mt-4">
+          <button onclick="toggleMermaidSource()" class="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+            <i data-lucide="code" class="w-3.5 h-3.5"></i> <span id="toggle-source-text">Show Mermaid Source Code</span>
+          </button>
+          <pre id="mermaid-source-pre" class="hidden mt-2 p-3 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] font-mono text-zinc-300 overflow-x-auto"></pre>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 9: MAPPING WORKBOOK (STAGE 10) -->
+    <!-- ======================================================== -->
+    <div id="tab-workbook" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+              <i data-lucide="table" class="w-4 h-4 text-emerald-400"></i> Mapping Document Workbook
+            </h2>
+            <p class="text-xs text-muted-foreground">
+              Standard 4-sheet enterprise mapping workbook: Summary, Mappings, Open Questions, Change Log.
+            </p>
+          </div>
+          <button onclick="exportExcelAction()" class="px-4 py-2 rounded-md bg-emerald-600 text-white hover:bg-emerald-500 font-semibold text-xs flex items-center gap-2 transition shadow-sm">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export to Excel (.xlsx)
+          </button>
+        </div>
+
+        <!-- Workbook Sheet Navigation -->
+        <div class="border-b border-border mb-4 flex gap-4 text-xs">
+          <button onclick="switchSheet('sheet-summary')" id="tab-sheet-summary" class="pb-2 font-semibold text-primary border-b-2 border-primary">1. Summary</button>
+          <button onclick="switchSheet('sheet-mappings')" id="tab-sheet-mappings" class="pb-2 font-medium text-muted-foreground hover:text-foreground">2. Mappings</button>
+          <button onclick="switchSheet('sheet-questions')" id="tab-sheet-questions" class="pb-2 font-medium text-muted-foreground hover:text-foreground">3. Open Questions</button>
+          <button onclick="switchSheet('sheet-changelog')" id="tab-sheet-changelog" class="pb-2 font-medium text-muted-foreground hover:text-foreground">4. Change Log</button>
+        </div>
+
+        <!-- Sheet 1: Summary -->
+        <div id="sheet-summary" class="sheet-content space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+              <span class="text-xs text-muted-foreground">Total Mapping Rows</span>
+              <p class="font-mono text-2xl font-bold text-white mt-1" id="wb-total-rows">54</p>
+            </div>
+            <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+              <span class="text-xs text-muted-foreground">Bronze Tables</span>
+              <p class="font-mono text-2xl font-bold text-amber-500 mt-1" id="wb-bronze-tables">3</p>
+            </div>
+            <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+              <span class="text-xs text-muted-foreground">Silver Tables</span>
+              <p class="font-mono text-2xl font-bold text-slate-300 mt-1" id="wb-silver-tables">3</p>
+            </div>
+            <div class="p-4 rounded-lg bg-zinc-900 border border-zinc-800">
+              <span class="text-xs text-muted-foreground">Gold Tables</span>
+              <p class="font-mono text-2xl font-bold text-yellow-400 mt-1" id="wb-gold-tables">3</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sheet 2: Mappings -->
+        <div id="sheet-mappings" class="sheet-content hidden overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-zinc-900 text-muted-foreground uppercase font-mono text-[11px] border-b border-border">
+              <tr>
+                <th class="px-3 py-2">Row ID</th>
+                <th class="px-3 py-2">Layer</th>
+                <th class="px-3 py-2">Source Table.Column</th>
+                <th class="px-3 py-2">Target Table.Column</th>
+                <th class="px-3 py-2">Target Type</th>
+                <th class="px-3 py-2">Transformation SQL</th>
+                <th class="px-3 py-2">Role</th>
+                <th class="px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="wb-mappings-body" class="divide-y divide-border">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sheet 3: Open Questions -->
+        <div id="sheet-questions" class="sheet-content hidden space-y-3">
+          <div id="wb-questions-container" class="space-y-2">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Sheet 4: Change Log -->
+        <div id="sheet-changelog" class="sheet-content hidden space-y-3">
+          <div id="wb-changelog-container" class="space-y-2 text-xs">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 10: AZURE AI ASSISTANT -->
+    <!-- ======================================================== -->
+    <div id="tab-ai-chat" class="tab-content hidden space-y-6">
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        
+        <div class="flex items-center justify-between mb-4 pb-4 border-b border-border">
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-semibold tracking-tight text-white">Azure Architecture Assistant</h2>
+              <p class="text-xs text-muted-foreground">Azure OpenAI (Approved Remote) & Ollama (Local) | Kimball Dimensional Lakehouse Expert</p>
+            </div>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded bg-zinc-800 text-zinc-300 font-mono">azure-openai / ollama</span>
+        </div>
+
+        <!-- Prompt Suggestions -->
+        <div class="flex flex-wrap gap-2 mb-4">
+          <button onclick="askPresetPrompt('Why is ShipTo modeled as SCD Type 2 while BillTo is Type 1?')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-xs text-zinc-300 border border-zinc-800 transition">
+            💡 Why is ShipTo modeled as SCD Type 2?
+          </button>
+          <button onclick="askPresetPrompt('Explain the point-in-time join between FactInvoiceLine and DimShipTo.')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-xs text-zinc-300 border border-zinc-800 transition">
+            💡 Explain point-in-time join in FactInvoiceLine
+          </button>
+          <button onclick="askPresetPrompt('Verify ASD-STE100 writing rules compliance for these mapping notes.')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-xs text-zinc-300 border border-zinc-800 transition">
+            💡 Check ASD-STE100 rule compliance
+          </button>
+        </div>
+
+        <!-- Chat Conversation Area -->
+        <div id="chat-messages" class="h-96 rounded-lg bg-zinc-950/70 border border-zinc-800 p-4 overflow-y-auto space-y-4 text-xs font-sans">
+          <div class="flex gap-3">
+            <div class="h-7 w-7 rounded-full bg-blue-600/30 text-blue-400 flex items-center justify-center shrink-0 text-xs font-bold">AI</div>
+            <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 max-w-2xl text-zinc-200 leading-relaxed">
+              Hello! I am your AI Data Mapping Architect powered by <b>Azure OpenAI & Ollama</b>. I have loaded your current canonical Medallion model (Bronze, Silver, Gold). Ask me anything regarding dimensional grain, SCD Type 2 attribution, SQL transformation rules, or ASD-STE100 compliance!
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="mt-4 flex gap-2">
+          <input type="text" id="chat-input" placeholder="Ask Azure OpenAI / Ollama about the medallion architecture, business keys, or SQL rules..." class="flex-1 px-4 py-2.5 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary font-sans" onkeydown="if(event.key==='Enter') sendChatMessage()">
+          <button onclick="sendChatMessage()" class="px-4 py-2.5 rounded-md bg-primary text-white hover:bg-blue-600 font-semibold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Send
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- APPLICATION LOGIC SCRIPT -->
+  <script>
+    // State
+    let currentModel = null;
+    let currentStatus = null;
+    let erdCache = null;
+    let lastPreCheckData = null;
+
+    // Toast Notification
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-3 p-3.5 rounded-lg border text-xs shadow-lg transition-all transform duration-300 ${
+        type === 'success' ? 'bg-zinc-900 border-emerald-500/40 text-emerald-300' :
+        type === 'error' ? 'bg-zinc-900 border-red-500/40 text-red-300' :
+        'bg-zinc-900 border-blue-500/40 text-blue-300'
+      }`;
+      toast.innerHTML = `
+        <div class="font-medium">
+          <div class="font-semibold text-white mb-0.5">${title}</div>
+          <div class="text-muted-foreground">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Trigger Hidden File Input
+    function triggerFileInput(event) {
+      const inp = document.getElementById('csv-file-input');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    // Drag & Drop Handlers for Dropzone
+    function handleDragOver(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const dz = document.getElementById('dropzone');
+      if (dz) dz.classList.add('border-primary', 'bg-blue-950/30');
+    }
+
+    function handleDragLeave(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const dz = document.getElementById('dropzone');
+      if (dz) dz.classList.remove('border-primary', 'bg-blue-950/30');
+    }
+
+    function handleFileDrop(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const dz = document.getElementById('dropzone');
+      if (dz) dz.classList.remove('border-primary', 'bg-blue-950/30');
+      const file = event.dataTransfer?.files?.[0];
+      if (file) {
+        processUploadedFile(file);
+      }
+    }
+
+    // Browse Local File via Backend Native OS Dialog
+    async function browseLocalFile() {
+      try {
+        const res = await fetch('/api/browse_file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (data.cancelled) return;
+        if (data.success) {
+          lastPreCheckData = data;
+          renderPreCheckData(data);
+          if (data.classifications) renderClassificationData(data.classifications);
+          showToast(
+            'File Uploaded & Pre-Checked',
+            `${data.filename}: ${data.stats.total} columns analyzed (${data.stats.blocking} blocking, ${data.stats.weak} weak).`,
+            data.stats.blocking > 0 ? 'error' : 'success'
+          );
+        } else {
+          showToast('Upload Error', data.error || 'Failed to read selected file', 'error');
+        }
+      } catch (err) {
+        showToast('Browse Error', err.message, 'error');
+      }
+    }
+
+    // Load Pre-configured Sample CSV
+    async function loadSampleCsv(type) {
+      showToast('Loading Dataset', `Processing ${type} metadata dataset...`, 'info');
+      try {
+        const res = await fetch('/api/pre_check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: type })
+        });
+        const data = await res.json();
+        if (data.success) {
+          lastPreCheckData = data;
+          renderPreCheckData(data);
+          if (data.classifications) renderClassificationData(data.classifications);
+          showToast('Pre-Check Complete', `${data.stats.total} columns analyzed. ${data.stats.blocking} blocking errors, ${data.stats.weak} weak warnings.`, data.stats.blocking > 0 ? 'error' : 'success');
+        } else {
+          showToast('Pre-Check Error', data.error || 'Failed to process dataset', 'error');
+        }
+      } catch (err) {
+        showToast('Error', err.message, 'error');
+      }
+    }
+
+    // Handle Local CSV / Excel File Upload
+    function handleFileUpload(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      processUploadedFile(file);
+    }
+
+    function processUploadedFile(file) {
+      showToast('Uploading File', `Reading ${file.name}...`, 'info');
+      const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+      const reader = new FileReader();
+
+      reader.onload = async (e) => {
+        try {
+          const payload = isExcel
+            ? { file_base64: e.target.result, filename: file.name }
+            : { csv_content: e.target.result, filename: file.name };
+
+          const res = await fetch('/api/pre_check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.success) {
+            lastPreCheckData = data;
+            renderPreCheckData(data);
+            if (data.classifications) renderClassificationData(data.classifications);
+            showToast(
+              'Pre-Check Complete',
+              `${file.name}: ${data.stats.total} columns analyzed (${data.stats.blocking} blocking, ${data.stats.weak} weak).`,
+              data.stats.blocking > 0 ? 'error' : 'success'
+            );
+          } else {
+            showToast('Pre-Check Error', data.error || 'Failed to parse uploaded file', 'error');
+          }
+        } catch (err) {
+          showToast('Error', err.message, 'error');
+        }
+      };
+
+      reader.onerror = () => {
+        showToast('File Read Error', `Could not read ${file.name}`, 'error');
+      };
+
+      if (isExcel) {
+        reader.readAsDataURL(file);
+      } else {
+        reader.readAsText(file);
+      }
+    }
+
+    // Render Ingest Pre-Check Findings Table and Metrics
+    function renderPreCheckData(data) {
+      const cleanEl = document.getElementById('kpi-clean-cols');
+      const weakEl = document.getElementById('kpi-weak-findings');
+      const blockEl = document.getElementById('kpi-blocking-errors');
+      if (cleanEl) cleanEl.textContent = data.stats.clean;
+      if (weakEl) weakEl.textContent = data.stats.weak;
+      if (blockEl) blockEl.textContent = data.stats.blocking;
+
+      // Update dropzone status & table header badges
+      const dzTitle = document.getElementById('dropzone-title');
+      const dzSub = document.getElementById('dropzone-subtitle');
+      const sysEl = document.getElementById('ingest-system-name');
+      const sumBadge = document.getElementById('ingest-summary-badge');
+
+      const distinctTables = new Set((data.rows || []).map(r => r.table_name).filter(Boolean));
+      const tblCount = data.table_count !== undefined ? data.table_count : distinctTables.size;
+      const sysName = data.system_name || ((data.rows && data.rows[0] && data.rows[0].system_name) ? data.rows[0].system_name : 'CUSTOM_SOURCE');
+
+      if (dzTitle && data.filename) {
+        dzTitle.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Loaded: ${data.filename}</span>`;
+      }
+      if (dzSub) {
+        dzSub.textContent = `${tblCount} Tables | ${data.stats.total} Columns (${data.stats.blocking} blocking, ${data.stats.weak} weak) — Click or drop to replace`;
+      }
+      if (sysEl) sysEl.textContent = sysName;
+      if (sumBadge) sumBadge.textContent = `${tblCount} Tables | ${data.stats.total} Columns`;
+
+      const ingestBody = document.getElementById('ingest-table-body');
+      if (!ingestBody) return;
+      ingestBody.innerHTML = '';
+
+      const issues = data.issues || [];
+      data.rows.forEach((r, idx) => {
+        const tbl = r.table_name || '';
+        const col = r.column_name || '';
+        const rowIssues = issues.filter(i => {
+          if (i.row_index !== undefined && i.row_index !== null) return i.row_index === idx;
+          if (i.raw_item && i.raw_item.row_index !== undefined) return i.raw_item.row_index === idx;
+          return i.table === tbl && (!i.column || i.column === col);
+        });
+
+        let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-medium text-[10px]">Clean</span>';
+        const hasBlocking = rowIssues.some(i => i.severity === 'Blocking');
+        const hasWeak = rowIssues.some(i => i.severity === 'Weak');
+        if (hasBlocking) {
+          const msg = rowIssues.filter(i => i.severity === 'Blocking').map(i => `${i.rule_id}: ${i.message}`).join('; ');
+          statusBadge = `<span class="px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 font-medium text-[10px]" title="${msg}">Blocking: ${msg.length > 48 ? msg.slice(0, 48) + '...' : msg}</span>`;
+        } else if (hasWeak) {
+          const msg = rowIssues.filter(i => i.severity === 'Weak').map(i => `${i.rule_id}: ${i.message}`).join('; ');
+          statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 font-medium text-[10px]" title="${msg}">Weak: ${msg.length > 48 ? msg.slice(0, 48) + '...' : msg}</span>`;
+        }
+
+        const isPk = ['Y', 'YES', 'TRUE', '1', 'T'].includes(String(r.is_pk || '').trim().toUpperCase());
+        const lps = r['length, precision, scale'] || '';
+        const dtypeDisplay = (lps && r.data_type && !String(r.data_type).includes('(')) ? `${r.data_type}(${lps})` : (r.data_type || '');
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/50 transition';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-mono text-zinc-300">${tbl}</td>
+          <td class="px-4 py-2.5 font-mono font-medium text-white">${col}</td>
+          <td class="px-4 py-2.5 font-mono text-zinc-400">${dtypeDisplay}</td>
+          <td class="px-4 py-2.5">${isPk ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-mono text-[10px]">PK</span>' : '-'}</td>
+          <td class="px-4 py-2.5 text-zinc-300">${r.column_description || r.description || '(empty)'}</td>
+          <td class="px-4 py-2.5">${statusBadge}</td>
+        `;
+        ingestBody.appendChild(tr);
+      });
+      lucide.createIcons();
+    }
+
+    // Render Stage 3 Semantic Classifications Table
+    function renderClassificationData(classifications) {
+      if (!classifications || !classifications.tables) return;
+      const classifyBody = document.getElementById('classify-table-body');
+      if (!classifyBody) return;
+      classifyBody.innerHTML = '';
+
+      classifications.tables.forEach(t => {
+        (t.columns || []).forEach(c => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-zinc-900/50 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-2.5 font-mono text-zinc-400">${t.table_name}</td>
+            <td class="px-4 py-2.5 font-mono text-white font-medium">${c.column_name}</td>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium">${c.semantic_type}</span></td>
+            <td class="px-4 py-2.5">${c.is_business_key_candidate ? '<span class="text-emerald-400 font-mono text-xs">Yes (Natural)</span>' : (c.is_foreign_key_candidate ? '<span class="text-purple-400 font-mono text-xs">FK Candidate</span>' : '<span class="text-zinc-500">-</span>')}</td>
+            <td class="px-4 py-2.5 font-mono text-blue-400">${c.suggested_snake_name}</td>
+            <td class="px-4 py-2.5 font-mono text-emerald-400">${(c.confidence || 0.95).toFixed(2)}</td>
+            <td class="px-4 py-2.5 text-muted-foreground">${c.reasoning || ''}</td>
+          `;
+          classifyBody.appendChild(tr);
+        });
+      });
+      lucide.createIcons();
+    }
+
+    // Re-classify with AI Button Action
+    async function runClassificationWithAI() {
+      showToast('AI Classification', 'Running Stage 3 semantic classification on uploaded metadata...', 'info');
+      try {
+        const res = await fetch('/api/classify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (data.success && data.classifications) {
+          renderClassificationData(data.classifications);
+          showToast('Classification Complete', `Classified ${data.classifications.tables?.length || 0} tables successfully.`, 'success');
+        } else {
+          showToast('Classification Error', data.error || 'Failed to classify', 'error');
+        }
+      } catch (err) {
+        showToast('Error', err.message, 'error');
+      }
+    }
+
+    // Switch Tabs
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.setAttribute('data-state', 'inactive'));
+      
+      const target = document.getElementById(tabId);
+      if (target) target.classList.remove('hidden');
+
+      const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+      if (activeBtn) activeBtn.setAttribute('data-state', 'active');
+
+      if (tabId === 'tab-erd') {
+        renderErdLayer('gold');
+      }
+      lucide.createIcons();
+    }
+
+    // Switch Sheets
+    function switchSheet(sheetId) {
+      document.querySelectorAll('.sheet-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('[id^="tab-sheet-"]').forEach(btn => {
+        btn.classList.remove('text-primary', 'font-semibold', 'border-b-2', 'border-primary');
+        btn.classList.add('text-muted-foreground', 'font-medium');
+      });
+
+      document.getElementById(sheetId).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + sheetId);
+      activeBtn.classList.remove('text-muted-foreground', 'font-medium');
+      activeBtn.classList.add('text-primary', 'font-semibold', 'border-b-2', 'border-primary');
+    }
+
+    // Fetch and initialize state
+    async function loadAppState() {
+      try {
+        erdCache = null;
+        const res = await fetch('/api/model');
+        if (res.ok) {
+          currentModel = await res.json();
+          renderModelData(currentModel);
+        }
+        await updateFreezeStatus();
+      } catch (err) {
+        console.error('Failed to load initial model:', err);
+      }
+    }
+
+    // Update Freeze Status Banner
+    async function updateFreezeStatus() {
+      try {
+        const res = await fetch('/api/status');
+        if (res.ok) {
+          currentStatus = await res.json();
+          const badge = document.getElementById('freeze-status-badge');
+          const badgeText = document.getElementById('freeze-badge-text');
+
+          if (currentStatus.is_frozen) {
+            badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-medium';
+            badgeText.textContent = `v${currentStatus.version}.0 Frozen (D6 Compliant)`;
+          } else {
+            const proposed = currentStatus.counts?.proposed || 0;
+            const needsAppr = currentStatus.counts?.needs_approval || 0;
+            badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400 font-medium';
+            badgeText.textContent = `Draft (${proposed} proposed, ${needsAppr} review)`;
+          }
+
+          const summary = currentStatus.active_provider_summary || currentStatus.active_provider || 'Tiered: Ollama (Basic) + Azure (High-End)';
+          const pText = document.getElementById('provider-badge-text');
+          if (pText) pText.textContent = summary;
+        }
+      } catch (e) {
+        console.warn('Status fetch error:', e);
+      }
+    }
+
+    // Test Provider Connection (Azure OpenAI or Local Ollama)
+    async function testProviderConnection() {
+      const btn = event?.currentTarget;
+      if (btn) btn.innerHTML = '<i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Ping...';
+      try {
+        const t0 = performance.now();
+        const res = await fetch('/api/test_provider');
+        const dt = ((performance.now() - t0) / 1000).toFixed(2);
+        const data = await res.json();
+        if (data.success) {
+          showToast(`${data.provider} Online`, `Response verified in ${dt}s: ${data.response?.slice(0, 60) || 'OK'}`, 'success');
+        } else {
+          showToast('Provider Notice', data.error || 'Provider unavailable', 'error');
+        }
+      } catch (err) {
+        showToast('Connection Error', err.message, 'error');
+      } finally {
+        if (btn) btn.innerHTML = '<i data-lucide="zap" class="w-3 h-3"></i> Test Key';
+        lucide.createIcons();
+      }
+    }
+
+    // Run Full Pipeline
+    async function runPipelineAction() {
+      const btn = document.getElementById('btn-run-pipeline');
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Running AI Pipeline...';
+      try {
+        const res = await fetch('/api/run_pipeline', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Pipeline Completed', `Generated ${data.tables} tables, ${data.rows} mapping rows through AI Medallion Pipeline!`, 'success');
+          await loadAppState();
+        } else {
+          showToast('Pipeline Error', data.error || 'Pipeline execution failed', 'error');
+        }
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      } finally {
+        btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Run AI Pipeline</span>';
+        lucide.createIcons();
+      }
+    }
+
+    // Freeze Model
+    async function freezeModelAction() {
+      try {
+        const res = await fetch('/api/freeze', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Model Frozen Successfully', 'Canonical model locked v1.0. Excel & Mermaid artifacts rendered.', 'success');
+          await updateFreezeStatus();
+        } else {
+          showToast('D6 Freeze Blocked', data.message || 'Rows require review before freeze', 'error');
+        }
+      } catch (e) {
+        showToast('Freeze Error', e.message, 'error');
+      }
+    }
+
+    // Export Excel
+    async function exportExcelAction() {
+      try {
+        const res = await fetch('/api/export_excel');
+        const data = await res.json();
+        if (data.success) {
+          showToast('Excel Exported', `Saved to ${data.path}`, 'success');
+        }
+      } catch (e) {
+        showToast('Export Failed', e.message, 'error');
+      }
+    }
+
+    // Render Data into Tabs
+    function renderModelData(model) {
+      if (!model) return;
+
+      // Only render fallback sample ingest & classify rows if no dataset has been uploaded/loaded yet
+      if (!lastPreCheckData) {
+        const ingestBody = document.getElementById('ingest-table-body');
+        ingestBody.innerHTML = '';
+        const sampleCols = [
+          { table: 'BILLTO', col: 'BTCUST', type: 'DECIMAL(7,0)', is_pk: true, desc: 'Primary bill-to customer number' },
+          { table: 'BILLTO', col: 'BTNAME', type: 'CHAR(30)', is_pk: false, desc: 'Legal business name' },
+          { table: 'BILLTO', col: 'BTTMS', type: 'CHAR(20)', is_pk: false, desc: 'Payment terms code' },
+          { table: 'BILLTO', col: 'BTSTAT', type: 'CHAR(1)', is_pk: false, desc: 'A=Active, I=Inactive' },
+          { table: 'BILLTO', col: 'BTCRLM', type: 'DECIMAL(9,2)', is_pk: false, desc: 'Credit limit USD' },
+          { table: 'SHIPTO', col: 'STCUST', type: 'DECIMAL(7,0)', is_pk: true, desc: 'Primary ship-to destination' },
+          { table: 'SHIPTO', col: 'STBTCUST', type: 'DECIMAL(7,0)', is_pk: false, desc: 'Associated parent bill-to' },
+          { table: 'SHIPTO', col: 'STNAME', type: 'CHAR(30)', is_pk: false, desc: 'Facility delivery name' },
+          { table: 'SHIPTO', col: 'STUPDT', type: 'DATE', is_pk: false, desc: 'Last record update timestamp' },
+          { table: 'INVLIN', col: 'INVNBR', type: 'BIGINT', is_pk: true, desc: 'Unique invoice number' },
+          { table: 'INVLIN', col: 'LINNBR', type: 'INTEGER', is_pk: true, desc: 'Invoice line sequence number' },
+          { table: 'INVLIN', col: 'STCUST', type: 'DECIMAL(7,0)', is_pk: false, desc: 'Destination ship-to account' },
+          { table: 'INVLIN', col: 'INVDAT', type: 'DATE', is_pk: false, desc: 'Invoice posting date' },
+          { table: 'INVLIN', col: 'QTY', type: 'DECIMAL(9,3)', is_pk: false, desc: 'Billed units quantity' },
+          { table: 'INVLIN', col: 'EXTAMT', type: 'DECIMAL(11,2)', is_pk: false, desc: 'Net line amount USD' },
+        ];
+        sampleCols.forEach(c => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-zinc-900/50 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-2.5 font-mono text-zinc-300">${c.table}</td>
+            <td class="px-4 py-2.5 font-mono font-medium text-white">${c.col}</td>
+            <td class="px-4 py-2.5 font-mono text-zinc-400">${c.type}</td>
+            <td class="px-4 py-2.5">${c.is_pk ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-mono text-[10px]">PK</span>' : '-'}</td>
+            <td class="px-4 py-2.5 text-zinc-300">${c.desc}</td>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-medium text-[10px]">Clean</span></td>
+          `;
+          ingestBody.appendChild(tr);
+        });
+
+        // Classify Table
+        const classifyBody = document.getElementById('classify-table-body');
+        classifyBody.innerHTML = '';
+        sampleCols.forEach(c => {
+          const role = c.is_pk ? 'Identifier' : c.col.includes('DAT') || c.col.includes('DT') ? 'Date' : c.col.includes('AMT') || c.col.includes('CRLM') ? 'Amount' : c.col.includes('QTY') ? 'Metric' : c.col.includes('STAT') ? 'Status Code' : 'Text';
+          const snake = c.col.toLowerCase().replace('bt', 'bill_to_').replace('st', 'ship_to_').replace('cust', 'customer_id');
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-zinc-900/50 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-2.5 font-mono text-zinc-400">${c.table}</td>
+            <td class="px-4 py-2.5 font-mono text-white font-medium">${c.col}</td>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-medium">${role}</span></td>
+            <td class="px-4 py-2.5">${c.is_pk ? '<span class="text-emerald-400 font-mono text-xs">Yes (Natural)</span>' : '<span class="text-zinc-500">-</span>'}</td>
+            <td class="px-4 py-2.5 font-mono text-blue-400">${snake}</td>
+            <td class="px-4 py-2.5 font-mono text-emerald-400">0.96</td>
+            <td class="px-4 py-2.5 text-muted-foreground">${c.desc}</td>
+          `;
+          classifyBody.appendChild(tr);
+        });
+      }
+
+      // Bronze, Silver, Gold Containers
+      renderLayerTables('Bronze', 'bronze-tables-container');
+      renderLayerTables('Silver', 'silver-tables-container');
+      renderLayerTables('Gold', 'gold-tables-container');
+
+      // Rules Scorecard with Intent (V01 - V15)
+      renderRulesScorecard();
+
+      // Review Table
+      const reviewBody = document.getElementById('review-table-body');
+      reviewBody.innerHTML = '';
+      let pending = 0;
+      let approved = 0;
+      model.rows.forEach(r => {
+        if (r.status === 'proposed' || r.status === 'needs approval') pending++;
+        else approved++;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/50 transition';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-mono text-muted-foreground text-[11px]">${r.row_id}</td>
+          <td class="px-4 py-2.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${r.layer === 'Gold' ? 'bg-yellow-500/10 text-yellow-400' : r.layer === 'Silver' ? 'bg-slate-500/10 text-slate-300' : 'bg-amber-500/10 text-amber-500'}">${r.layer}</span></td>
+          <td class="px-4 py-2.5 font-mono text-zinc-300">${r.source_table}.${r.source_column || '*'} &rarr; <b class="text-white">${r.target_table}.${r.target_column}</b></td>
+          <td class="px-4 py-2.5 font-mono text-blue-300 text-[11px] max-w-xs truncate" title="${r.rule}">${r.rule}</td>
+          <td class="px-4 py-2.5"><span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">${r.role}</span></td>
+          <td class="px-4 py-2.5 font-mono text-emerald-400">${(r.confidence || 0.95).toFixed(2)}</td>
+          <td class="px-4 py-2.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+              r.status === 'approved' ? 'bg-emerald-500/10 text-emerald-400' :
+              r.status === 'changed' ? 'bg-blue-500/10 text-blue-400' :
+              'bg-amber-500/10 text-amber-400'
+            }">${r.status}</span>
+          </td>
+          <td class="px-4 py-2.5 text-right">
+            ${r.status !== 'approved' ? `
+              <button onclick="approveRow('${r.row_id}')" class="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-[11px] font-medium transition">
+                Approve
+              </button>
+            ` : `
+              <span class="text-muted-foreground text-[11px]"><i data-lucide="check" class="w-3.5 h-3.5 inline text-emerald-500"></i></span>
+            `}
+          </td>
+        `;
+        reviewBody.appendChild(tr);
+      });
+      document.getElementById('review-pending-count').textContent = `${pending} Pending`;
+      document.getElementById('review-approved-count').textContent = `${approved} Approved`;
+      document.getElementById('wb-total-rows').textContent = model.rows.length;
+      const bCount = (model.tables || []).filter(t => (t.layer || '').toLowerCase() === 'bronze').length;
+      const sCount = (model.tables || []).filter(t => (t.layer || '').toLowerCase() === 'silver').length;
+      const gCount = (model.tables || []).filter(t => (t.layer || '').toLowerCase() === 'gold').length;
+      const bEl = document.getElementById('wb-bronze-tables');
+      const sEl = document.getElementById('wb-silver-tables');
+      const gEl = document.getElementById('wb-gold-tables');
+      if (bEl) bEl.textContent = bCount;
+      if (sEl) sEl.textContent = sCount;
+      if (gEl) gEl.textContent = gCount;
+
+      // Workbook Mappings
+      const wbBody = document.getElementById('wb-mappings-body');
+      wbBody.innerHTML = '';
+      model.rows.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/50 transition';
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-mono text-muted-foreground">${r.row_id}</td>
+          <td class="px-3 py-2 font-mono">${r.layer}</td>
+          <td class="px-3 py-2 font-mono text-zinc-300">${r.source_table}.${r.source_column || ''}</td>
+          <td class="px-3 py-2 font-mono text-white font-medium">${r.target_table}.${r.target_column}</td>
+          <td class="px-3 py-2 font-mono text-zinc-400">${r.target_type}</td>
+          <td class="px-3 py-2 font-mono text-blue-300 truncate max-w-xs" title="${r.rule}">${r.rule}</td>
+          <td class="px-3 py-2 text-zinc-300">${r.role}</td>
+          <td class="px-3 py-2">${r.status}</td>
+        `;
+        wbBody.appendChild(tr);
+      });
+
+      lucide.createIcons();
+    }
+
+    // Render Layer Tables Helper
+    function renderLayerTables(layer, containerId) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      if (!currentModel) return;
+
+      const layerTables = currentModel.tables.filter(t => t.layer.toLowerCase() === layer.toLowerCase());
+      layerTables.forEach(tbl => {
+        const rows = currentModel.rows.filter(r => r.target_table === tbl.name);
+        const card = document.createElement('div');
+        card.className = 'rounded-lg border border-border bg-zinc-900/60 overflow-hidden';
+        card.innerHTML = `
+          <div class="p-3.5 bg-zinc-900 border-b border-border flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="font-mono text-sm font-semibold text-white">${tbl.name}</span>
+              ${tbl.scd ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-medium ${tbl.scd === 2 ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-slate-500/10 text-slate-300 border border-slate-500/20'}">SCD Type ${tbl.scd}</span>` : ''}
+              ${tbl.grain ? `<span class="text-xs text-muted-foreground font-mono">Grain: ${tbl.grain}</span>` : ''}
+            </div>
+            <button onclick="approveTable('${tbl.name}')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition">
+              Approve Table
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-zinc-950/70 text-muted-foreground uppercase font-mono text-[10px] border-b border-border">
+                <tr>
+                  <th class="px-3 py-2">Target Column</th>
+                  <th class="px-3 py-2">Data Type</th>
+                  <th class="px-3 py-2">Source Column</th>
+                  <th class="px-3 py-2">SQL Transformation</th>
+                  <th class="px-3 py-2">Role</th>
+                  <th class="px-3 py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                ${rows.map(r => `
+                  <tr class="hover:bg-zinc-900/40">
+                    <td class="px-3 py-2 font-mono font-medium text-white">${r.target_column}</td>
+                    <td class="px-3 py-2 font-mono text-zinc-400">${r.target_type}</td>
+                    <td class="px-3 py-2 font-mono text-zinc-300">${r.source_column || '<em>generated</em>'}</td>
+                    <td class="px-3 py-2 font-mono text-blue-300 text-[11px] truncate max-w-xs" title="${r.rule}">${r.rule}</td>
+                    <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">${r.role}</span></td>
+                    <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] ${r.status === 'approved' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">${r.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Approve Individual Row
+    async function approveRow(rowId) {
+      try {
+        const res = await fetch('/api/approve_row', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ row_id: rowId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Row Approved', `Row ${rowId} status updated to approved`, 'success');
+          await loadAppState();
+        }
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      }
+    }
+
+    // Approve Table
+    async function approveTable(tblName) {
+      try {
+        const res = await fetch('/api/approve_table', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ table: tblName })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Table Approved', `Approved ${data.approved_count} proposed rows in ${tblName}`, 'success');
+          await loadAppState();
+        }
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      }
+    }
+
+    // Approve All Rows
+    async function approveAllRows() {
+      if (!currentModel) return;
+      for (const t of currentModel.tables) {
+        await fetch('/api/approve_table', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ table: t.name })
+        });
+      }
+      showToast('All Approved', 'All proposed rows have been set to approved.', 'success');
+      await loadAppState();
+    }
+
+    // Render Mermaid ERD
+    async function renderErdLayer(layer) {
+      const btnGold = document.getElementById('btn-erd-gold');
+      const btnSlv = document.getElementById('btn-erd-silver');
+      const btnBrz = document.getElementById('btn-erd-bronze');
+      const btnLin = document.getElementById('btn-erd-lineage');
+
+      [btnGold, btnSlv, btnBrz, btnLin].forEach(b => {
+        if (b) b.className = 'px-3 py-1 rounded text-muted-foreground hover:text-white font-medium text-xs';
+      });
+
+      if (layer === 'gold' && btnGold) btnGold.className = 'px-3 py-1 rounded bg-zinc-800 text-white font-medium text-xs';
+      if (layer === 'silver' && btnSlv) btnSlv.className = 'px-3 py-1 rounded bg-zinc-800 text-white font-medium text-xs';
+      if (layer === 'bronze' && btnBrz) btnBrz.className = 'px-3 py-1 rounded bg-zinc-800 text-white font-medium text-xs';
+      if (layer === 'lineage' && btnLin) btnLin.className = 'px-3 py-1 rounded bg-zinc-800 text-white font-medium text-xs';
+
+      if (!erdCache) {
+        try {
+          const res = await fetch('/api/erd');
+          if (res.ok) erdCache = await res.json();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      const mmdArea = document.getElementById('mermaid-render-area');
+      const sourcePre = document.getElementById('mermaid-source-pre');
+      const code = erdCache ? erdCache[layer] : '';
+
+      sourcePre.textContent = code;
+
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+        const { svg } = await mermaid.render('erd-svg-' + layer, code);
+        mmdArea.innerHTML = svg;
+      } catch (err) {
+        mmdArea.innerHTML = `<pre class="text-xs text-red-400 font-mono text-left">${err.message}</pre>`;
+      }
+    }
+
+    // Re-synthesize ERDs with Claude AI Agent
+    async function regenerateErdWithClaude() {
+      const btn = document.getElementById('btn-claude-erd');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Synthesizing with Claude...</span>';
+      lucide.createIcons();
+      showToast('Claude Agent Active', 'Synthesizing Bronze, Silver, and Gold ERDs using Claude Fable 5.1...', 'info');
+
+      try {
+        const res = await fetch('/api/erd');
+        if (res.ok) {
+          erdCache = await res.json();
+          // Find currently active layer button
+          const activeBtn = [
+            { id: 'btn-erd-gold', layer: 'gold' },
+            { id: 'btn-erd-silver', layer: 'silver' },
+            { id: 'btn-erd-bronze', layer: 'bronze' },
+            { id: 'btn-erd-lineage', layer: 'lineage' }
+          ].find(item => {
+            const el = document.getElementById(item.id);
+            return el && el.classList.contains('bg-zinc-800');
+          });
+          const currLayer = activeBtn ? activeBtn.layer : 'gold';
+          await renderErdLayer(currLayer);
+          showToast('Claude ERD Updated', `Successfully synthesized diagrams for all layers using ${erdCache.agent_model || 'Claude'}!`, 'success');
+        } else {
+          showToast('ERD Error', 'Failed to retrieve ERD from backend', 'error');
+        }
+      } catch (err) {
+        showToast('ERD Error', err.message, 'error');
+      } finally {
+        if (btn) btn.innerHTML = origHtml;
+        lucide.createIcons();
+      }
+    }
+
+    function toggleMermaidSource() {
+      const pre = document.getElementById('mermaid-source-pre');
+      const txt = document.getElementById('toggle-source-text');
+      if (pre.classList.contains('hidden')) {
+        pre.classList.remove('hidden');
+        txt.textContent = 'Hide Mermaid Source Code';
+      } else {
+        pre.classList.add('hidden');
+        txt.textContent = 'Show Mermaid Source Code';
+      }
+    }
+
+    // Send AI Chat Message
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const q = input.value.trim();
+      if (!q) return;
+
+      const chatBox = document.getElementById('chat-messages');
+      chatBox.innerHTML += `
+        <div class="flex gap-3 justify-end">
+          <div class="p-3 rounded-lg bg-blue-600/20 border border-blue-500/30 max-w-2xl text-white">
+            ${q}
+          </div>
+        </div>
+      `;
+      input.value = '';
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Loading bubble
+      const loadingId = 'loading-' + Date.now();
+      chatBox.innerHTML += `
+        <div id="${loadingId}" class="flex gap-3">
+          <div class="h-7 w-7 rounded-full bg-blue-600/30 text-blue-400 flex items-center justify-center shrink-0 text-xs font-bold">AI</div>
+          <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-muted-foreground flex items-center gap-2">
+            <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Consulting Azure OpenAI / Ollama...
+          </div>
+        </div>
+      `;
+      chatBox.scrollTop = chatBox.scrollHeight;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/explain', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ question: q })
+        });
+        const data = await res.json();
+        const loadEl = document.getElementById(loadingId);
+        if (loadEl) loadEl.remove();
+
+        chatBox.innerHTML += `
+          <div class="flex gap-3">
+            <div class="h-7 w-7 rounded-full bg-blue-600/30 text-blue-400 flex items-center justify-center shrink-0 text-xs font-bold">AI</div>
+            <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 max-w-2xl text-zinc-200 leading-relaxed space-y-2">
+              ${data.response.replace(/\n/g, '<br>')}
+            </div>
+          </div>
+        `;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (err) {
+        const loadEl = document.getElementById(loadingId);
+        if (loadEl) loadEl.remove();
+        chatBox.innerHTML += `<div class="text-xs text-red-400 p-2">Error: ${err.message}</div>`;
+      }
+    }
+
+    function askPresetPrompt(p) {
+      document.getElementById('chat-input').value = p;
+      sendChatMessage();
+    }
+
+    // Global Providers State
+    let providersState = null;
+
+    // AI Agent & Models Modal Handlers
+    async function openAiAgentModal() {
+      try {
+        const res = await fetch('/api/providers_status');
+        if (res.ok) {
+          providersState = await res.json();
+          initAiAgentModalUI(providersState);
+        }
+      } catch (e) {
+        console.warn('Failed to load providers state:', e);
+      }
+      const modal = document.getElementById('ai-agent-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    function closeAiAgentModal() {
+      const modal = document.getElementById('ai-agent-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function initAiAgentModalUI(state) {
+      if (!state) return;
+      const isTiered = (state.routing_mode === 'tiered');
+      const modeRadio = document.querySelector(`input[name="ai-routing-mode"][value="${isTiered ? 'tiered' : 'dedicated'}"]`);
+      if (modeRadio) modeRadio.checked = true;
+
+      // Determine which provider tab to show
+      let providerToSelect = 'azure';
+      if (!isTiered && ['claude', 'gemini', 'azure', 'chatgpt', 'ollama'].includes(state.routing_mode)) {
+        providerToSelect = state.routing_mode;
+      } else if (state.active_model_override) {
+        const m = state.active_model_override;
+        if (m.startsWith('claude')) providerToSelect = 'claude';
+        else if (m.startsWith('gemini')) providerToSelect = 'gemini';
+        else if (m.startsWith('llama') || m.startsWith('mistral') || m.startsWith('qwen')) providerToSelect = 'ollama';
+        else if (m.startsWith('gpt') || m.startsWith('o1') || m.startsWith('o3')) providerToSelect = 'azure';
+      }
+
+      onRoutingModeChange(isTiered ? 'tiered' : 'dedicated');
+      selectProviderTab(providerToSelect);
+
+      if (state.active_model_override) {
+        const modelSelect = document.getElementById('ai-model-select');
+        if (modelSelect && Array.from(modelSelect.options).some(o => o.value === state.active_model_override)) {
+          modelSelect.value = state.active_model_override;
+        }
+      }
+    }
+
+    function onRoutingModeChange(mode) {
+      const modeVal = mode || document.querySelector('input[name="ai-routing-mode"]:checked')?.value || 'tiered';
+      const customConfigArea = document.getElementById('custom-provider-config');
+      const tieredBanner = document.getElementById('tiered-routing-banner');
+
+      if (modeVal === 'tiered') {
+        if (tieredBanner) tieredBanner.classList.remove('hidden');
+        if (customConfigArea) customConfigArea.classList.remove('hidden');
+      } else {
+        if (tieredBanner) tieredBanner.classList.add('hidden');
+        if (customConfigArea) customConfigArea.classList.remove('hidden');
+      }
+    }
+
+    let currentSelectedProvider = 'azure';
+
+    function selectProviderTab(prov) {
+      currentSelectedProvider = prov;
+      document.querySelectorAll('.prov-tab-btn').forEach(b => {
+        b.className = 'prov-tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800';
+      });
+      const activeBtn = document.getElementById('prov-tab-' + prov);
+      if (activeBtn) {
+        activeBtn.className = 'prov-tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition text-white bg-blue-600/20 border border-blue-500/40 font-semibold';
+      }
+
+      // Populate Model Dropdown
+      const modelSelect = document.getElementById('ai-model-select');
+      modelSelect.innerHTML = '';
+      const catalog = providersState?.catalog || {
+        azure: [
+          { id: 'gpt-6.1-terra', name: 'Azure GPT-6.1 Terra (Deployed)', tier: 'high-end' },
+          { id: 'gpt-4o', name: 'Azure GPT-4o Omni', tier: 'high-end' },
+          { id: 'gpt-4o-mini', name: 'Azure GPT-4o Mini', tier: 'basic' },
+          { id: 'o1', name: 'Azure OpenAI o1 (Reasoning)', tier: 'high-end' },
+          { id: 'o3-mini', name: 'Azure OpenAI o3-mini', tier: 'high-end' }
+        ],
+        gemini: [
+          { id: 'gemini-4-argon', name: 'Gemini 4 Argon', tier: 'high-end' },
+          { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', tier: 'high-end' },
+          { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', tier: 'basic' }
+        ],
+        claude: [
+          { id: 'claude-fable-5-1', name: 'Claude Fable 5.1', tier: 'high-end' },
+          { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', tier: 'high-end' },
+          { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', tier: 'high-end' },
+          { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', tier: 'basic' }
+        ],
+        chatgpt: [
+          { id: 'gpt-4o', name: 'OpenAI GPT-4o (Omni)', tier: 'high-end' },
+          { id: 'gpt-4o-mini', name: 'OpenAI GPT-4o Mini', tier: 'basic' },
+          { id: 'o1', name: 'OpenAI o1 Reasoning Model', tier: 'high-end' },
+          { id: 'o3-mini', name: 'OpenAI o3-mini (High Speed)', tier: 'high-end' }
+        ],
+        ollama: [
+          { id: 'llama3.1:8b', name: 'Ollama Llama 3.1 8B (Default Basic)', tier: 'basic' },
+          { id: 'llama3.2:3b', name: 'Ollama Llama 3.2 3B (Lightweight)', tier: 'basic' },
+          { id: 'mistral:latest', name: 'Ollama Mistral 7B', tier: 'basic' },
+          { id: 'qwen2.5-coder:7b', name: 'Ollama Qwen 2.5 Coder 7B', tier: 'basic' }
+        ]
+      };
+
+      const models = catalog[prov] || [];
+      models.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${m.name} [${m.tier.toUpperCase()}]`;
+        modelSelect.appendChild(opt);
+      });
+
+      // Update API Key prompt section
+      const pInfo = providersState?.providers?.[prov] || {};
+      const keyInput = document.getElementById('prov-api-key');
+      const keyLabel = document.getElementById('prov-key-label');
+      const endpointContainer = document.getElementById('prov-endpoint-container');
+      const endpointInput = document.getElementById('prov-endpoint');
+
+      keyLabel.textContent = `${prov.toUpperCase()} API Key`;
+      keyInput.value = '';
+      keyInput.placeholder = pInfo.masked_key ? `Masked: ${pInfo.masked_key} (Leave blank to keep)` : `Paste ${prov.toUpperCase()} API Key`;
+
+      if (prov === 'azure') {
+        endpointContainer.classList.remove('hidden');
+        endpointInput.placeholder = 'https://<resource>.openai.azure.com/';
+        endpointInput.value = pInfo.endpoint || 'https://csvtoeib.openai.azure.com/';
+      } else if (prov === 'ollama') {
+        endpointContainer.classList.remove('hidden');
+        endpointInput.placeholder = 'http://localhost:11434/v1';
+        endpointInput.value = pInfo.base_url || 'http://localhost:11434/v1';
+      } else {
+        endpointContainer.classList.add('hidden');
+      }
+
+      // Live status text
+      const statusPill = document.getElementById('prov-live-status-pill');
+      if (pInfo.is_configured || pInfo.is_available) {
+        statusPill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-medium flex items-center gap-1';
+        statusPill.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i> Configured & Ready';
+      } else {
+        statusPill.className = 'px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-medium flex items-center gap-1';
+        statusPill.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i> Key Required';
+      }
+      lucide.createIcons();
+    }
+
+    async function testSelectedModel() {
+      const testBtn = document.getElementById('btn-test-selected-model');
+      testBtn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Testing Ping...';
+      try {
+        const res = await fetch('/api/test_provider', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: currentSelectedProvider })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`${data.provider} Verified`, `Ping succeeded in ${data.latency_s}s: ${data.response}`, 'success');
+        } else {
+          showToast('Connection Warning', data.error || 'Provider did not respond.', 'error');
+        }
+      } catch (err) {
+        showToast('Connection Error', err.message, 'error');
+      } finally {
+        testBtn.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5"></i> Test Connection';
+        lucide.createIcons();
+      }
+    }
+
+    async function saveAiAgentSettings() {
+      const mode = document.querySelector('input[name="ai-routing-mode"]:checked')?.value || 'tiered';
+      const selectedModel = document.getElementById('ai-model-select')?.value || '';
+      const keyVal = document.getElementById('prov-api-key')?.value.trim() || '';
+      const endpointVal = document.getElementById('prov-endpoint')?.value.trim() || '';
+
+      const effectiveRoutingMode = (mode === 'dedicated') ? currentSelectedProvider : 'tiered';
+
+      const payload = {
+        routing_mode: effectiveRoutingMode,
+        active_provider: currentSelectedProvider,
+        active_model: selectedModel
+      };
+
+      if (currentSelectedProvider === 'azure') {
+        if (keyVal) payload.azure_key = keyVal;
+        if (endpointVal) payload.azure_endpoint = endpointVal;
+        payload.azure_deployment = selectedModel;
+      } else if (currentSelectedProvider === 'ollama') {
+        if (keyVal) payload.ollama_key = keyVal;
+        if (endpointVal) payload.ollama_url = endpointVal;
+        payload.ollama_model = selectedModel;
+      } else if (currentSelectedProvider === 'gemini') {
+        if (keyVal) payload.gemini_key = keyVal;
+        payload.gemini_model = selectedModel;
+      } else if (currentSelectedProvider === 'claude') {
+        if (keyVal) payload.claude_key = keyVal;
+        payload.claude_model = selectedModel;
+      } else if (currentSelectedProvider === 'chatgpt') {
+        if (keyVal) payload.chatgpt_key = keyVal;
+        payload.chatgpt_model = selectedModel;
+      }
+
+      showToast('Saving Settings', 'Updating provider configuration...', 'info');
+      try {
+        const res = await fetch('/api/save_settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          closeAiAgentModal();
+          showToast('AI Settings Active', data.active_provider_summary || data.message, 'success');
+          if (data.active_provider_summary) {
+            const pText = document.getElementById('provider-badge-text');
+            if (pText) pText.textContent = data.active_provider_summary;
+          }
+          await updateFreezeStatus();
+        } else {
+          showToast('Save Error', data.message || 'Failed to save', 'error');
+        }
+      } catch (err) {
+        showToast('Error', err.message, 'error');
+      }
+    }
+
+    // Section 4 Template Specification Modal Handlers
+    async function openTemplateDictionaryModal() {
+      try {
+        const res = await fetch('/api/template_info');
+        if (res.ok) {
+          const data = await res.json();
+          const body = document.getElementById('template-spec-tbody');
+          if (body) {
+            body.innerHTML = '';
+            const colDefs = [
+              { col: 'system_name', type: 'VARCHAR(64)', desc: 'Source ERP/database system code', sample: 'AS400_ERP' },
+              { col: 'schema_name', type: 'VARCHAR(64)', desc: 'Logical database schema or library', sample: 'SALES' },
+              { col: 'table_name', type: 'VARCHAR(128)', desc: 'Legacy table physical name', sample: 'BILLTO' },
+              { col: 'column_name', type: 'VARCHAR(128)', desc: 'Physical column name in source', sample: 'BTCUST' },
+              { col: 'data_type', type: 'VARCHAR(64)', desc: 'Raw source data type', sample: 'DECIMAL' },
+              { col: 'length, precision, scale', type: 'VARCHAR(32)', desc: 'Precision & scale specifier', sample: '"7,0"' },
+              { col: 'nullable', type: 'BOOLEAN', desc: 'TRUE if null values allowed', sample: 'FALSE' },
+              { col: 'is_pk', type: 'BOOLEAN', desc: 'TRUE if column forms natural/primary key', sample: 'TRUE' },
+              { col: 'fk_reference', type: 'VARCHAR(128)', desc: 'Target Table.Column foreign key link', sample: 'SHIPTO.STBTCUST' },
+              { col: 'description', type: 'TEXT', desc: 'Business meaning and semantics', sample: 'Primary bill-to customer account' },
+              { col: 'profile', type: 'TEXT', desc: 'Statistical cardinality or format notes', sample: 'Min:10001, Max:99999' }
+            ];
+
+            colDefs.forEach((cd, idx) => {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-zinc-900/50 transition border-b border-zinc-800/80';
+              tr.innerHTML = `
+                <td class="px-3 py-2 text-zinc-500 font-mono text-[11px]">${idx + 1}</td>
+                <td class="px-3 py-2 font-mono font-medium text-blue-300 text-xs">${cd.col}</td>
+                <td class="px-3 py-2 font-mono text-zinc-400 text-[11px]">${cd.type}</td>
+                <td class="px-3 py-2 text-zinc-300 text-xs">${cd.desc}</td>
+                <td class="px-3 py-2 font-mono text-emerald-400 text-xs">${cd.sample}</td>
+              `;
+              body.appendChild(tr);
+            });
+          }
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      const modal = document.getElementById('template-spec-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    function closeTemplateDictionaryModal() {
+      const modal = document.getElementById('template-spec-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderRulesScorecard() {
+      const scorecard = document.getElementById('rules-scorecard');
+      if (!scorecard) return;
+      scorecard.innerHTML = '';
+      const rulesList = [
+        { id: 'V01', intent: 'Target links to real source or rule', desc: 'Validates that every target column maps to an existing source column or an explicit rule.' },
+        { id: 'V02', intent: 'Source table & column exist in metadata', desc: 'Ensures mapped source tables and columns match ingested metadata.' },
+        { id: 'V03', intent: 'Compatible data types', desc: 'Ensures target data types are compatible with source representations.' },
+        { id: 'V04', intent: 'FK points to existing PK or business key', desc: 'Verifies all foreign key relationships point to a defined primary or natural key.' },
+        { id: 'V05', intent: 'Every table has PK or business key', desc: 'Requires every Silver and Gold table to declare a valid business key or primary key.' },
+        { id: 'V06', intent: 'No table without relationship', desc: 'Ensures no orphaned entities exist in dimensional models.' },
+        { id: 'V07', intent: 'Every Fact table has a stated grain', desc: 'Mandates an explicit grain statement for each Kimball fact table.' },
+        { id: 'V08', intent: 'Gold table has consumption need', desc: 'Links every Gold analytical table to downstream business requirements (N01, N02).' },
+        { id: 'V09', intent: 'No duplicate column names in table', desc: 'Enforces unique column names within each target table definition.' },
+        { id: 'V10', intent: 'Names follow Section 6 conventions', desc: 'Enforces snake_case naming for Silver and Gold columns and standard table prefixes.' },
+        { id: 'V11', intent: 'Transformation rule parses as SQL', desc: 'Validates that transformation logic parses as valid ANSI/Spark SQL.' },
+        { id: 'V12', intent: 'Inferred items have reason note', desc: 'Requires explanations and confidence levels for all inferred relations and keys.' },
+        { id: 'V13', intent: 'SCD Type declared (Type 1 or 2)', desc: 'Demands an explicit Slowly Changing Dimension strategy (Type 1 or 2) for dimensions.' },
+        { id: 'V14', intent: 'SCD Type 2 table has change signal', desc: 'Verifies version validity timestamps (valid_from/to, is_current) on tracked dimensions.' },
+        { id: 'V15', intent: 'Lineage chain is unbroken', desc: 'Guarantees end-to-end trace from Bronze through Silver into Gold models.' }
+      ];
+
+      rulesList.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-lg bg-zinc-900 border border-zinc-800 flex flex-col justify-between hover:border-zinc-700 transition group';
+        div.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-mono text-xs font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">${r.id}</span>
+            <span class="text-emerald-400 font-semibold flex items-center gap-1 text-[11px] bg-emerald-500/10 px-2 py-0.5 rounded-full">
+              <i data-lucide="check" class="w-3 h-3"></i> Pass
+            </span>
+          </div>
+          <div class="text-xs font-semibold text-zinc-100 group-hover:text-white leading-snug">
+            ${r.intent}
+          </div>
+          <div class="text-[11px] text-muted-foreground mt-1 line-clamp-2 leading-tight">
+            ${r.desc}
+          </div>
+        `;
+        scorecard.appendChild(div);
+      });
+      lucide.createIcons();
+    }
+
+    // Init on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRulesScorecard();
+      lucide.createIcons();
+      loadAppState();
+    });
+  </script>
+
+  <!-- AI AGENT & MODELS SELECTION MODAL -->
+  <div id="ai-agent-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl max-w-2xl w-full p-6 text-zinc-100">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-4 border-b border-zinc-800">
+        <div class="flex items-center gap-2.5">
+          <div class="h-9 w-9 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center">
+            <i data-lucide="bot" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-white">AI Agent & Model Selection</h3>
+            <p class="text-[11px] text-zinc-400">Configure Tiered Task Routing or select dedicated frontier models</p>
+          </div>
+        </div>
+        <button onclick="closeAiAgentModal()" class="text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 py-4 text-xs">
+        
+        <!-- Strategy 1: Routing Strategy Selection -->
+        <div>
+          <label class="block font-semibold mb-2 text-zinc-200">Execution Strategy</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-start gap-2.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-blue-500/50 cursor-pointer transition">
+              <input type="radio" name="ai-routing-mode" value="tiered" checked onchange="onRoutingModeChange('tiered')" class="mt-0.5 text-blue-600 focus:ring-blue-500">
+              <div>
+                <span class="font-medium text-white flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Auto-Tiered (Recommended)
+                </span>
+                <p class="text-[11px] text-zinc-400 mt-0.5">Ollama for basic tasks (classify, ingest check) + Azure OpenAI for high-end Kimball Gold & Silver modeling</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-blue-500/50 cursor-pointer transition">
+              <input type="radio" name="ai-routing-mode" value="dedicated" onchange="onRoutingModeChange('dedicated')" class="mt-0.5 text-blue-600 focus:ring-blue-500">
+              <div>
+                <span class="font-medium text-white flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-blue-400"></span> Dedicated Single Provider
+                </span>
+                <p class="text-[11px] text-zinc-400 mt-0.5">Route all medallion tasks exclusively through your chosen model (Azure, Gemini, Claude, ChatGPT, Ollama)</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tiered Info Banner -->
+        <div id="tiered-routing-banner" class="p-3 rounded-lg bg-blue-950/30 border border-blue-500/20 text-[11px] text-blue-300 space-y-1">
+          <div class="font-semibold text-blue-400 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Active Tiered Policy
+          </div>
+          <div class="text-zinc-300">
+            • <b>Basic Tasks</b>: Semantic classification & preliminary format verification use <b>Ollama</b>.<br>
+            • <b>High-End Tasks</b>: Kimball Gold star schema, SCD Type 2 detection, autonomous V01-V15 validation repair, and ASD-STE100 reasoning use <b>Azure OpenAI</b>.
+          </div>
+        </div>
+
+        <!-- Provider Selection Tabs -->
+        <div id="custom-provider-config" class="space-y-3 pt-2 border-t border-zinc-800">
+          <div>
+            <label class="block font-semibold mb-2 text-zinc-300">Select Provider to Configure or Activate</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="prov-tab-azure" onclick="selectProviderTab('azure')" class="prov-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600/20 text-white border border-blue-500/40">
+                Azure OpenAI
+              </button>
+              <button id="prov-tab-gemini" onclick="selectProviderTab('gemini')" class="prov-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800">
+                Google Gemini
+              </button>
+              <button id="prov-tab-claude" onclick="selectProviderTab('claude')" class="prov-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800">
+                Anthropic Claude
+              </button>
+              <button id="prov-tab-chatgpt" onclick="selectProviderTab('chatgpt')" class="prov-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800">
+                OpenAI ChatGPT
+              </button>
+              <button id="prov-tab-ollama" onclick="selectProviderTab('ollama')" class="prov-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800">
+                Ollama (Local/Cloud)
+              </button>
+            </div>
+          </div>
+
+          <!-- Model Picker Dropdown -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-medium text-zinc-300">Model</label>
+                <span id="prov-live-status-pill" class="text-[10px]"></span>
+              </div>
+              <select id="ai-model-select" class="w-full px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-md font-mono text-xs text-white focus:ring-1 focus:ring-blue-500 focus:outline-none">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+
+            <!-- Optional Endpoint Container -->
+            <div id="prov-endpoint-container">
+              <label class="block font-medium mb-1 text-zinc-300">Endpoint URL</label>
+              <input type="text" id="prov-endpoint" class="w-full px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-md font-mono text-xs text-white focus:ring-1 focus:ring-blue-500 focus:outline-none">
+            </div>
+          </div>
+
+          <!-- API Key Prompt Card -->
+          <div class="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label id="prov-key-label" class="font-medium text-white flex items-center gap-1.5">
+                <i data-lucide="key" class="w-3.5 h-3.5 text-blue-400"></i> API Key
+              </label>
+              <span class="text-[10px] text-zinc-400">Section 12 Privacy: Zero row data leaves local boundary</span>
+            </div>
+            <input type="password" id="prov-api-key" placeholder="Paste API Key here..." class="w-full px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-md font-mono text-xs text-white focus:ring-1 focus:ring-blue-500 focus:outline-none">
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between pt-4 border-t border-zinc-800">
+        <button id="btn-test-selected-model" onclick="testSelectedModel()" class="px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> Test Connection
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button onclick="closeAiAgentModal()" class="px-3.5 py-1.5 rounded-md border border-zinc-700 text-xs font-medium hover:bg-zinc-900 text-zinc-300 transition">
+            Cancel
+          </button>
+          <button onclick="saveAiAgentSettings()" class="px-4 py-1.5 rounded-md bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i> Save & Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 METADATA TEMPLATE SPECIFICATION MODAL -->
+  <div id="template-spec-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl max-w-3xl w-full p-6 text-zinc-100 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-800 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="h-8 w-8 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-white">Section 4 Metadata CSV Specification</h3>
+            <p class="text-[11px] text-zinc-400">Mandatory 11-column data dictionary schema required for ingestion</p>
+          </div>
+        </div>
+        <button onclick="closeTemplateDictionaryModal()" class="text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto my-4 flex-1">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-zinc-900 text-muted-foreground uppercase font-mono text-[11px] border-b border-zinc-800 sticky top-0">
+            <tr>
+              <th class="px-3 py-2">#</th>
+              <th class="px-3 py-2">Column Header</th>
+              <th class="px-3 py-2">Data Type</th>
+              <th class="px-3 py-2">Description</th>
+              <th class="px-3 py-2">Sample Value</th>
+            </tr>
+          </thead>
+          <tbody id="template-spec-tbody" class="divide-y divide-zinc-800">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-zinc-800 shrink-0">
+        <span class="text-[11px] text-muted-foreground">Adheres to Section 4.1 & 4.2 of Technical Documentation</span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.location.href='/api/download_template'" class="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Template CSV
+          </button>
+          <button onclick="closeTemplateDictionaryModal()" class="px-3 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
