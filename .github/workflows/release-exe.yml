@@ -50,8 +50,7 @@ jobs:
         run: |
           $ctkDir = python -c "import os, customtkinter; print(os.path.dirname(customtkinter.__file__))"
           pyinstaller --noconfirm --onefile --windowed `
-            --specpath build_onefile `
-            --name MedallionDataMappingTool `
+            --name MedallionDataMappingTool_onefile `
             --add-data "config.yaml;." `
             --add-data "data;data" `
             --add-data "src/ui/templates;src/ui/templates" `
@@ -83,7 +82,7 @@ jobs:
             desktop_runner.py
 
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
-          Copy-Item "dist/MedallionDataMappingTool.exe" "release_assets/MedallionDataMappingTool.exe"
+          Copy-Item "dist/MedallionDataMappingTool_onefile.exe" "release_assets/MedallionDataMappingTool.exe"
 
       - name: Build portable folder ZIP (from spec)
         shell: pwsh
